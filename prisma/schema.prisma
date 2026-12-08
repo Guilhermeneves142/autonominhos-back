@@ -1,0 +1,435 @@
+// Esquema do banco do Autonominhos (PostgreSQL).
+// Modelo de domínio: docs/05-dominio.md no repositório autonominhos-front.
+// Regra de ouro: toda tabela pertence a uma família, direto (family_id) ou via child_id.
+// A API sempre filtra por família (ADR-0018); nunca exponha consulta sem esse filtro.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------- Enums (mesmos valores de @app/domain no front) ----------
+
+enum Period {
+  manha
+  tarde
+  noite
+}
+
+enum ConfirmationLevel {
+  auto
+  foto
+  responsavel
+}
+
+enum TaskStatus {
+  agendada
+  em_andamento
+  pausada
+  enviada
+  tentar_de_novo
+  concluida
+  nao_realizada
+}
+
+enum Category {
+  autocuidado
+  estudo
+  casa
+  organizacao
+  saude
+  familia
+}
+
+enum ApprovalDecision {
+  aprovada
+  tentar_de_novo
+}
+
+enum PointReason {
+  tarefa
+  troca
+  bonus
+}
+
+enum ExperienceStatus {
+  ativa
+  sugerida
+}
+
+enum RedemptionStatus {
+  combinar
+  realizada
+}
+
+enum SchoolEventKind {
+  prova
+  entrega
+  evento
+}
+
+enum SchoolEventSource {
+  manual
+  fiap
+}
+
+enum NotificationKind {
+  ajuda
+  enviada
+  troca
+  escola
+  conquista
+  resumo
+  convite
+}
+
+enum Theme {
+  claro
+  escuro
+}
+
+enum Contrast {
+  padrao
+  alto
+}
+
+enum ReadingFont {
+  padrao
+  atkinson
+  lexend
+  opendyslexic
+}
+
+enum Complexity {
+  simples
+  padrao
+}
+
+// ---------- Família e pessoas ----------
+
+model Family {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  name      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  guardians     Guardian[]
+  invites       FamilyInvite[]
+  children      Child[]
+  taskTemplates TaskTemplate[]
+  skills        Skill[]
+  experiences   Experience[]
+  notifications Notification[]
+
+  @@map("families")
+}
+
+model Guardian {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  familyId     String   @map("family_id") @db.Uuid
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  displayName  String   @map("display_name")
+  /// PIN do adulto para sair do modo criança (hash).
+  pinHash      String?  @map("pin_hash")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  family        Family               @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  preferences   GuardianPreferences?
+  approvals     Approval[]
+  notifications Notification[]
+
+  @@index([familyId])
+  @@map("guardians")
+}
+
+model FamilyInvite {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  familyId   String    @map("family_id") @db.Uuid
+  email      String
+  tokenHash  String    @unique @map("token_hash")
+  invitedBy  String    @map("invited_by") @db.Uuid
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz
+  acceptedAt DateTime? @map("accepted_at") @db.Timestamptz
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+
+  @@index([familyId])
+  @@map("family_invites")
+}
+
+model Child {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  familyId    String   @map("family_id") @db.Uuid
+  name        String
+  birthYear   Int      @map("birth_year")
+  schoolGrade String   @map("school_grade")
+  /// Nome do ícone Lucide do avatar (IconName no front).
+  avatar      String
+  /// Cor de identificação (um dos childColors de @app/tokens).
+  color       String
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  family               Family            @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  preferences          ChildPreferences?
+  devicePairings       DevicePairing[]
+  occurrences          TaskOccurrence[]
+  pointEntries         PointEntry[]
+  redemptions          Redemption[]
+  helpRequests         HelpRequest[]
+  schoolEvents         SchoolEvent[]
+  suggestedExperiences Experience[]      @relation("SuggestedBy")
+
+  @@index([familyId])
+  @@map("children")
+}
+
+model ChildPreferences {
+  childId       String      @id @map("child_id") @db.Uuid
+  fontLevel     Int         @default(2) @map("font_level") @db.SmallInt
+  theme         Theme       @default(claro)
+  contrast      Contrast    @default(padrao)
+  readingFont   ReadingFont @default(padrao) @map("reading_font")
+  extraSpacing  Boolean     @default(false) @map("extra_spacing")
+  complexity    Complexity  @default(padrao)
+  reducedMotion Boolean     @default(false) @map("reduced_motion")
+  sounds        Boolean     @default(true)
+
+  child Child @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@map("child_preferences")
+}
+
+model GuardianPreferences {
+  guardianId    String      @id @map("guardian_id") @db.Uuid
+  fontLevel     Int         @default(2) @map("font_level") @db.SmallInt
+  theme         Theme       @default(claro)
+  contrast      Contrast    @default(padrao)
+  readingFont   ReadingFont @default(padrao) @map("reading_font")
+  extraSpacing  Boolean     @default(false) @map("extra_spacing")
+  complexity    Complexity  @default(padrao)
+  reducedMotion Boolean     @default(false) @map("reduced_motion")
+  sounds        Boolean     @default(true)
+
+  guardian Guardian @relation(fields: [guardianId], references: [id], onDelete: Cascade)
+
+  @@map("guardian_preferences")
+}
+
+/// Aparelho da criança pareado por um responsável (ADR-0005).
+model DevicePairing {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  childId   String    @map("child_id") @db.Uuid
+  codeHash  String    @map("code_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz
+  pairedAt  DateTime? @map("paired_at") @db.Timestamptz
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  child Child @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@index([childId])
+  @@map("device_pairings")
+}
+
+// ---------- Tarefas ----------
+
+/// Habilidade. family_id nulo = habilidade padrão do app.
+model Skill {
+  id          String  @id @default(uuid(7)) @db.Uuid
+  familyId    String? @map("family_id") @db.Uuid
+  name        String
+  icon        String
+  description String
+
+  family    Family?        @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  templates TaskTemplate[]
+
+  @@index([familyId])
+  @@map("skills")
+}
+
+model TaskTemplate {
+  id                String            @id @default(uuid(7)) @db.Uuid
+  familyId          String            @map("family_id") @db.Uuid
+  title             String
+  icon              String
+  category          Category
+  /// Etapas: [{ id, label, icon? }]. Sem etapas = uma etapa única (R7).
+  steps             Json              @default("[]")
+  /// Dias da semana (0 = domingo).
+  weekdays          Int[]             @db.SmallInt
+  period            Period
+  /// Horário "HH:MM".
+  time              String
+  estimatedMinutes  Int               @map("estimated_minutes")
+  confirmationLevel ConfirmationLevel @map("confirmation_level")
+  points            Int
+  skillId           String            @map("skill_id") @db.Uuid
+  childIds          String[]          @map("child_ids") @db.Uuid
+  /// Tarefas com o mesmo grupo formam um "Eu escolho" (R6).
+  choiceGroupId     String?           @map("choice_group_id") @db.Uuid
+  archivedAt        DateTime?         @map("archived_at") @db.Timestamptz
+  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz
+
+  family      Family           @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  skill       Skill            @relation(fields: [skillId], references: [id])
+  occurrences TaskOccurrence[]
+
+  @@index([familyId])
+  @@map("task_templates")
+}
+
+model TaskOccurrence {
+  id             String     @id @default(uuid(7)) @db.Uuid
+  templateId     String     @map("template_id") @db.Uuid
+  childId        String     @map("child_id") @db.Uuid
+  date           DateTime   @db.Date
+  status         TaskStatus @default(agendada)
+  completedSteps String[]   @default([]) @map("completed_steps")
+  /// Ordem escolhida pela criança dentro do período.
+  chosenOrder    Int?       @map("chosen_order")
+  evidencePath   String?    @map("evidence_path")
+  /// Recado do responsável ao devolver ("tentar de novo").
+  note           String?
+  startedAt      DateTime?  @map("started_at") @db.Timestamptz
+  submittedAt    DateTime?  @map("submitted_at") @db.Timestamptz
+  updatedAt      DateTime   @updatedAt @map("updated_at") @db.Timestamptz
+
+  template     TaskTemplate  @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  child        Child         @relation(fields: [childId], references: [id], onDelete: Cascade)
+  approvals    Approval[]
+  helpRequests HelpRequest[]
+
+  @@unique([templateId, childId, date])
+  @@index([childId, date])
+  @@map("task_occurrences")
+}
+
+model Approval {
+  id           String           @id @default(uuid(7)) @db.Uuid
+  occurrenceId String           @map("occurrence_id") @db.Uuid
+  guardianId   String           @map("guardian_id") @db.Uuid
+  decision     ApprovalDecision
+  note         String?
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz
+
+  occurrence TaskOccurrence @relation(fields: [occurrenceId], references: [id], onDelete: Cascade)
+  guardian   Guardian       @relation(fields: [guardianId], references: [id])
+
+  @@index([occurrenceId])
+  @@map("approvals")
+}
+
+model HelpRequest {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  occurrenceId   String    @map("occurrence_id") @db.Uuid
+  childId        String    @map("child_id") @db.Uuid
+  acknowledgedBy String?   @map("acknowledged_by") @db.Uuid
+  acknowledgedAt DateTime? @map("acknowledged_at") @db.Timestamptz
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  occurrence TaskOccurrence @relation(fields: [occurrenceId], references: [id], onDelete: Cascade)
+  child      Child          @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@index([childId])
+  @@map("help_requests")
+}
+
+// ---------- Pontos e experiências ----------
+
+/// Extrato (ledger): imutável. Saldo = soma de amount (R1). ref_id único: nunca credita em dobro (R4).
+model PointEntry {
+  id        String      @id @default(uuid(7)) @db.Uuid
+  childId   String      @map("child_id") @db.Uuid
+  amount    Int
+  reason    PointReason
+  /// Ocorrência ou troca que gerou o lançamento.
+  refId     String      @unique @map("ref_id") @db.Uuid
+  createdBy String      @map("created_by") @db.Uuid
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz
+
+  child Child @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@index([childId])
+  @@map("point_entries")
+}
+
+model Experience {
+  id                 String           @id @default(uuid(7)) @db.Uuid
+  familyId           String           @map("family_id") @db.Uuid
+  title              String
+  icon               String
+  cost               Int
+  description        String?
+  suggestedByChildId String?          @map("suggested_by_child_id") @db.Uuid
+  status             ExperienceStatus @default(ativa)
+  createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz
+
+  family      Family       @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  suggestedBy Child?       @relation("SuggestedBy", fields: [suggestedByChildId], references: [id], onDelete: SetNull)
+  redemptions Redemption[]
+
+  @@index([familyId])
+  @@map("experiences")
+}
+
+model Redemption {
+  id           String           @id @default(uuid(7)) @db.Uuid
+  experienceId String           @map("experience_id") @db.Uuid
+  childId      String           @map("child_id") @db.Uuid
+  status       RedemptionStatus @default(combinar)
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  fulfilledAt  DateTime?        @map("fulfilled_at") @db.Timestamptz
+
+  experience Experience @relation(fields: [experienceId], references: [id], onDelete: Cascade)
+  child      Child      @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@index([childId])
+  @@map("redemptions")
+}
+
+// ---------- Escola e avisos ----------
+
+model SchoolEvent {
+  id         String            @id @default(uuid(7)) @db.Uuid
+  childId    String            @map("child_id") @db.Uuid
+  source     SchoolEventSource @default(manual)
+  kind       SchoolEventKind
+  title      String
+  subject    String?
+  date       DateTime          @db.Date
+  /// Horário "HH:MM" (opcional).
+  time       String?
+  externalId String?           @map("external_id")
+  createdAt  DateTime          @default(now()) @map("created_at") @db.Timestamptz
+
+  child Child @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@index([childId, date])
+  @@map("school_events")
+}
+
+model Notification {
+  id                  String           @id @default(uuid(7)) @db.Uuid
+  familyId            String           @map("family_id") @db.Uuid
+  recipientGuardianId String?          @map("recipient_guardian_id") @db.Uuid
+  kind                NotificationKind
+  title               String
+  body                String
+  childId             String?          @map("child_id") @db.Uuid
+  readAt              DateTime?        @map("read_at") @db.Timestamptz
+  createdAt           DateTime         @default(now()) @map("created_at") @db.Timestamptz
+
+  family    Family    @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  recipient Guardian? @relation(fields: [recipientGuardianId], references: [id], onDelete: Cascade)
+
+  @@index([familyId, createdAt])
+  @@map("notifications")
+}

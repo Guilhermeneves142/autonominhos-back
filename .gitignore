@@ -1,0 +1,17 @@
+# Ambiente
+.env
+.env.*
+!.env.example
+
+# Dependências e build
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Cliente do Prisma (gerado por pnpm db:generate / postinstall)
+/src/generated/prisma
+
+# Sistema e logs
+.DS_Store
+*.log
