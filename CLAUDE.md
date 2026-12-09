@@ -26,10 +26,13 @@ em `.claude/skills/` e a documentação (https://docs.nestjs.com/llms.txt, https
 
 ```
 src/
-├── main.ts              # cria a app: CORS, validação, OpenAPI, porta
+├── main.ts              # sobe a app na porta configurada
+├── app.setup.ts         # CORS, validação e OpenAPI (usado também pelos testes e2e)
 ├── app.module.ts        # módulo raiz: importa config, Prisma e os módulos de feature
 ├── config/env.ts        # esquema das variáveis de ambiente
 ├── prisma/              # PrismaService (um cliente só, global)
+├── auth/                # cadastro, entrar, renovar, sair, eu (JWT + refresh token no Postgres)
+├── familias/            # família e crianças (CRUD isolado por família)
 ├── health/              # GET /health (API + banco)
 └── <feature>/           # um módulo por feature: controller, service, schemas Zod, testes
 prisma/
@@ -37,9 +40,20 @@ prisma/
 └── migrations/          # SQL versionado (gerado por pnpm db:migrate)
 ```
 
-Módulos de feature previstos: `auth`, `familias` (responsáveis, convites, crianças, pareamento),
-`tarefas` (modelos e ocorrências), `aprovacoes`, `pontos` (extrato, experiências, trocas),
-`escola`, `notificacoes`.
+Prontos: `auth` e `familias` (família + crianças). Previstos: convite de responsável e pareamento do
+aparelho da criança, `tarefas` (modelos e ocorrências), `aprovacoes`, `pontos` (extrato, experiências,
+trocas), `escola`, `notificacoes`.
+
+## Login (como funciona)
+
+- `@nestjs/authentication`: **toda rota é fechada por padrão** (guard global). Rota aberta leva `@Public()`.
+- Token de acesso JWT de 15 min (`JWT_SECRET`, mínimo 32 caracteres) + refresh token de 30 dias, de uso único
+  e com rotação; reuso revoga a família inteira. Os refresh tokens ficam no Postgres (`PrismaRefreshTokenStore`).
+- `JwtAuth` recarrega o responsável do banco a cada requisição. No controller:
+  `@CurrentUser('familyId') familyId` e passe para o service, que filtra por ele.
+- Entrar é `POST` com `@HttpCode(200)`. Senha errada e e-mail inexistente respondem igual (401).
+- Em teste, baixe o custo do hash: `overrideProvider(PasswordHasher).useValue(new PasswordHasher({ logN: 10 }))`
+  (veja `test/helpers.ts`, que também tem `signUpFamily` e `deleteFamilies`).
 
 ## Regras — inegociáveis
 

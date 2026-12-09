@@ -7,7 +7,8 @@ export const envSchema = z.object({
     .default('development'),
   PORT: z.coerce.number().int().positive().default(3333),
   DATABASE_URL: z.string().min(1, 'DATABASE_URL é obrigatória'),
-  JWT_SECRET: z.string().min(1, 'JWT_SECRET é obrigatória'),
+  /** Assina os tokens de acesso (HS256): no mínimo 32 caracteres. `openssl rand -base64 32` gera um. */
+  JWT_SECRET: z.string().min(32, "JWT_SECRET precisa ter pelo menos 32 caracteres"),
   /** Origens liberadas no CORS (separadas por vírgula): Web e Expo Web. */
   CORS_ORIGINS: z
     .string()

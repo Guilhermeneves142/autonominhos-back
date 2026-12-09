@@ -238,6 +238,33 @@ model DevicePairing {
   @@map("device_pairings")
 }
 
+// ---------- Sessão (refresh tokens) ----------
+
+/// Refresh token do @nestjs/authentication: guardado só como hash (id = SHA-256). Uso único, com rotação por família.
+model RefreshToken {
+  id              String    @id
+  familyId        String    @map("family_id")
+  userId          String    @map("user_id") @db.Uuid
+  createdAt       DateTime  @map("created_at") @db.Timestamptz
+  expiresAt       DateTime  @map("expires_at") @db.Timestamptz
+  familyExpiresAt DateTime  @map("family_expires_at") @db.Timestamptz
+  usedAt          DateTime? @map("used_at") @db.Timestamptz
+  claims          Json?
+
+  @@index([familyId])
+  @@index([userId])
+  @@index([familyExpiresAt])
+  @@map("refresh_tokens")
+}
+
+/// Famílias de refresh token revogadas (token reutilizado, saída ou troca de senha).
+model RevokedTokenFamily {
+  familyId  String   @id @map("family_id")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("revoked_token_families")
+}
+
 // ---------- Tarefas ----------
 
 /// Habilidade. family_id nulo = habilidade padrão do app.

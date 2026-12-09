@@ -25,6 +25,21 @@ pnpm start:dev      # http://localhost:3333
 - Saúde: http://localhost:3333/health
 - Documentação da API (OpenAPI): http://localhost:3333/docs · JSON em `/docs-json`
 
+## Rotas
+
+Tudo exige `Authorization: Bearer <token>`, exceto o que está marcado como aberto. Contrato completo em `/docs`.
+
+| Rota | O que faz |
+|---|---|
+| `GET /health` (aberta) | API e banco respondendo |
+| `POST /auth/cadastro` (aberta) | Cria a família e o primeiro responsável; devolve a sessão |
+| `POST /auth/entrar` (aberta) | Login por e-mail e senha; devolve `user` e `tokens` |
+| `POST /auth/renovar` (aberta) | Troca o refresh token por um par novo (uso único) |
+| `POST /auth/sair` (aberta) | Encerra a sessão do aparelho |
+| `GET /auth/eu` | Responsável logado |
+| `GET /familia` | Família com responsáveis e crianças |
+| `GET/POST /criancas`, `GET/PATCH/DELETE /criancas/:id` | Crianças da família (de outra família: 404) |
+
 ## Banco
 
 O modelo está em [`prisma/schema.prisma`](prisma/schema.prisma) e segue o
