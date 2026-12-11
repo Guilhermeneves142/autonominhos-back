@@ -5,6 +5,7 @@ import { TimeModule } from './common/time/time.module.js';
 import { envSchema } from './config/env.js';
 import { FamiliasModule } from './familias/familias.module.js';
 import { HealthModule } from './health/health.module.js';
+import { PontosModule } from './pontos/pontos.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 
 @Module({
@@ -14,6 +15,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
     TimeModule,
     AuthModule,
     FamiliasModule,
+    PontosModule,
     HealthModule,
     // módulos de feature (auth, familias, tarefas, pontos...) entram aqui
   ],
