@@ -2,7 +2,10 @@ import { envSchema } from './env.js';
 
 describe('envSchema', () => {
   it('aplica os padrões e converte a porta', () => {
-    const env = envSchema.parse({ DATABASE_URL: 'postgres://x', JWT_SECRET: 'x'.repeat(32) });
+    const env = envSchema.parse({
+      DATABASE_URL: 'postgres://x',
+      JWT_SECRET: 'x'.repeat(32),
+    });
     expect(env.PORT).toBe(3333);
     expect(env.NODE_ENV).toBe('development');
     expect(env.CORS_ORIGINS).toContain('http://localhost:3000');
@@ -13,6 +16,8 @@ describe('envSchema', () => {
   });
 
   it('recusa um JWT_SECRET curto', () => {
-    expect(() => envSchema.parse({ DATABASE_URL: 'postgres://x', JWT_SECRET: 'curto' })).toThrow();
+    expect(() =>
+      envSchema.parse({ DATABASE_URL: 'postgres://x', JWT_SECRET: 'curto' }),
+    ).toThrow();
   });
 });

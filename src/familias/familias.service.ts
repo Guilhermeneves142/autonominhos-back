@@ -1,16 +1,19 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { recordAudit } from '../common/audit/audit.js';
+import { AppError } from '../common/errors/app-error.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import type { CreateChildInput, UpdateChildInput } from './familias.schemas.js';
-
-const childSelect = {
-  id: true,
-  name: true,
-  birthYear: true,
-  schoolGrade: true,
-  avatar: true,
-  color: true,
-  createdAt: true,
-} as const;
+import type {
+  CreateChildInput,
+  UpdateChildInput,
+  UpdateFamilyInput,
+} from './familias.schemas.js';
+import {
+  childSelect,
+  toChildResponse,
+  toFamilyResponse,
+  type ChildResponse,
+  type FamilyResponse,
+} from './familias.responses.js';
 
 /**
  * Regra de ouro (CLAUDE.md): todo acesso filtra por `familyId` dentro do `where`.
@@ -20,12 +23,13 @@ const childSelect = {
 export class FamiliasService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getFamily(familyId: string) {
+  async getFamily(familyId: string): Promise<FamilyResponse> {
     const family = await this.prisma.family.findUnique({
       where: { id: familyId },
       select: {
         id: true,
         name: true,
+        timezone: true,
         guardians: {
           select: { id: true, displayName: true, email: true },
           orderBy: { createdAt: 'asc' },
@@ -33,54 +37,105 @@ export class FamiliasService {
         children: { select: childSelect, orderBy: { createdAt: 'asc' } },
       },
     });
-    if (!family) throw new NotFoundException('Família não encontrada.');
-    return family;
+    if (!family) throw AppError.notFound('Família não encontrada.');
+    return toFamilyResponse(family);
   }
 
-  listChildren(familyId: string) {
-    return this.prisma.child.findMany({
+  async updateFamily(
+    familyId: string,
+    guardianId: string,
+    input: UpdateFamilyInput,
+  ): Promise<FamilyResponse> {
+    await this.prisma.$transaction(async (tx) => {
+      await tx.family.update({ where: { id: familyId }, data: input });
+      await recordAudit(tx, {
+        familyId,
+        guardianId,
+        action: 'familia.alterada',
+        summary: 'Alterou os dados da família',
+      });
+    });
+    return this.getFamily(familyId);
+  }
+
+  async listChildren(familyId: string): Promise<{ items: ChildResponse[] }> {
+    const rows = await this.prisma.child.findMany({
       where: { familyId },
       select: childSelect,
       orderBy: { createdAt: 'asc' },
     });
+    return { items: rows.map(toChildResponse) };
   }
 
-  async getChild(familyId: string, id: string) {
+  async getChild(familyId: string, id: string): Promise<ChildResponse> {
     const child = await this.prisma.child.findFirst({
       where: { id, familyId },
       select: childSelect,
     });
-    if (!child) throw new NotFoundException('Criança não encontrada.');
-    return child;
+    if (!child) throw AppError.notFound('Criança não encontrada.');
+    return toChildResponse(child);
   }
 
-  createChild(familyId: string, input: CreateChildInput) {
-    return this.prisma.child.create({
-      data: {
+  async createChild(
+    familyId: string,
+    guardianId: string,
+    input: CreateChildInput,
+  ): Promise<ChildResponse> {
+    return this.prisma.$transaction(async (tx) => {
+      const child = await tx.child.create({
+        data: {
+          familyId,
+          name: input.name,
+          birthYear: input.birthYear,
+          schoolGrade: input.grade,
+          avatar: input.avatar,
+          color: input.color,
+          preferences: { create: {} },
+        },
+        select: childSelect,
+      });
+      await recordAudit(tx, {
         familyId,
-        name: input.name,
-        birthYear: input.birthYear,
-        schoolGrade: input.grade,
-        avatar: input.avatar,
-        color: input.color,
-        preferences: { create: {} },
-      },
-      select: childSelect,
+        guardianId,
+        action: 'crianca.criada',
+        summary: `Cadastrou ${child.name}`,
+      });
+      return toChildResponse(child);
     });
   }
 
-  async updateChild(familyId: string, id: string, input: UpdateChildInput) {
+  async updateChild(
+    familyId: string,
+    id: string,
+    input: UpdateChildInput,
+  ): Promise<ChildResponse> {
     const { grade, ...rest } = input;
     const result = await this.prisma.child.updateMany({
       where: { id, familyId },
       data: { ...rest, ...(grade !== undefined ? { schoolGrade: grade } : {}) },
     });
-    if (result.count === 0) throw new NotFoundException('Criança não encontrada.');
+    if (result.count === 0) throw AppError.notFound('Criança não encontrada.');
     return this.getChild(familyId, id);
   }
 
-  async deleteChild(familyId: string, id: string): Promise<void> {
-    const result = await this.prisma.child.deleteMany({ where: { id, familyId } });
-    if (result.count === 0) throw new NotFoundException('Criança não encontrada.');
+  async deleteChild(
+    familyId: string,
+    guardianId: string,
+    id: string,
+  ): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      const child = await tx.child.findFirst({
+        where: { id, familyId },
+        select: { name: true },
+      });
+      if (!child) throw AppError.notFound('Criança não encontrada.');
+      await tx.child.delete({ where: { id } });
+      await recordAudit(tx, {
+        familyId,
+        guardianId,
+        action: 'crianca.removida',
+        summary: `Removeu ${child.name}`,
+      });
+    });
   }
 }

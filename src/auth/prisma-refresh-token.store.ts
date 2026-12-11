@@ -42,7 +42,9 @@ export class PrismaRefreshTokenStore implements RefreshTokenStore {
         expiresAt: record.expiresAt,
         familyExpiresAt: record.familyExpiresAt,
         usedAt: record.usedAt ?? null,
-        claims: (record.claims as Prisma.InputJsonValue | undefined) ?? Prisma.JsonNull,
+        claims:
+          (record.claims as Prisma.InputJsonValue | undefined) ??
+          Prisma.JsonNull,
       },
     });
     // Mantém a tabela pequena: some com famílias que já passaram do prazo absoluto.
@@ -56,8 +58,12 @@ export class PrismaRefreshTokenStore implements RefreshTokenStore {
     if (old.length > 0) {
       const familyIds = old.map((o) => o.familyId);
       await this.prisma.$transaction([
-        this.prisma.refreshToken.deleteMany({ where: { familyId: { in: familyIds } } }),
-        this.prisma.revokedTokenFamily.deleteMany({ where: { familyId: { in: familyIds } } }),
+        this.prisma.refreshToken.deleteMany({
+          where: { familyId: { in: familyIds } },
+        }),
+        this.prisma.revokedTokenFamily.deleteMany({
+          where: { familyId: { in: familyIds } },
+        }),
       ]);
     }
   }
@@ -79,7 +85,9 @@ export class PrismaRefreshTokenStore implements RefreshTokenStore {
   }
 
   async isRefreshTokenFamilyRevoked(familyId: string): Promise<boolean> {
-    const found = await this.prisma.revokedTokenFamily.findUnique({ where: { familyId } });
+    const found = await this.prisma.revokedTokenFamily.findUnique({
+      where: { familyId },
+    });
     return found !== null;
   }
 

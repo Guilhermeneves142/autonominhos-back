@@ -15,13 +15,19 @@ describe('Famílias e crianças (e2e)', () => {
   let childId: string;
 
   const http = () => request(app.getHttpServer());
-  const as = (family: TestFamily) => ({ Authorization: `Bearer ${family.accessToken}` });
+  const as = (family: TestFamily) => ({
+    Authorization: `Bearer ${family.accessToken}`,
+  });
 
   beforeAll(async () => {
     app = await createTestApp();
     a = await signUpFamily(app);
     b = await signUpFamily(app);
-    const res = await http().post('/criancas').set(as(a)).send(childBody).expect(201);
+    const res = await http()
+      .post('/criancas')
+      .set(as(a))
+      .send(childBody)
+      .expect(201);
     childId = res.body.id;
   });
   afterAll(async () => {
@@ -31,7 +37,11 @@ describe('Famílias e crianças (e2e)', () => {
 
   it('cria a criança na família de quem está logado', async () => {
     const res = await http().get(`/criancas/${childId}`).set(as(a)).expect(200);
-    expect(res.body).toMatchObject({ name: 'Lia', schoolGrade: '3º ano', color: '#ffc93c' });
+    expect(res.body).toMatchObject({
+      name: 'Lia',
+      grade: '3º ano',
+      color: '#ffc93c',
+    });
   });
 
   it('GET /familia traz responsáveis e crianças', async () => {
@@ -43,7 +53,11 @@ describe('Famílias e crianças (e2e)', () => {
   });
 
   it('valida o corpo (cor inválida = 400)', async () => {
-    await http().post('/criancas').set(as(a)).send({ ...childBody, color: 'amarelo' }).expect(400);
+    await http()
+      .post('/criancas')
+      .set(as(a))
+      .send({ ...childBody, color: 'amarelo' })
+      .expect(400);
     await http().patch(`/criancas/${childId}`).set(as(a)).send({}).expect(400);
     await http().get('/criancas/nao-e-uuid').set(as(a)).expect(400);
   });
@@ -54,13 +68,13 @@ describe('Famílias e crianças (e2e)', () => {
       .set(as(a))
       .send({ grade: '4º ano' })
       .expect(200);
-    expect(res.body).toMatchObject({ name: 'Lia', schoolGrade: '4º ano' });
+    expect(res.body).toMatchObject({ name: 'Lia', grade: '4º ano' });
   });
 
   describe('isolamento entre famílias', () => {
     it('a lista de outra família não mostra a criança', async () => {
       const res = await http().get('/criancas').set(as(b)).expect(200);
-      expect(res.body).toEqual([]);
+      expect(res.body).toEqual({ items: [] });
     });
 
     it('ler criança de outra família é 404', async () => {
@@ -68,8 +82,15 @@ describe('Famílias e crianças (e2e)', () => {
     });
 
     it('alterar criança de outra família é 404 e não muda nada', async () => {
-      await http().patch(`/criancas/${childId}`).set(as(b)).send({ name: 'Invasor' }).expect(404);
-      const res = await http().get(`/criancas/${childId}`).set(as(a)).expect(200);
+      await http()
+        .patch(`/criancas/${childId}`)
+        .set(as(b))
+        .send({ name: 'Invasor' })
+        .expect(404);
+      const res = await http()
+        .get(`/criancas/${childId}`)
+        .set(as(a))
+        .expect(200);
       expect(res.body.name).toBe('Lia');
     });
 

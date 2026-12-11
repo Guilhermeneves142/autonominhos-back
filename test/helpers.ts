@@ -4,14 +4,25 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
+import { AuthService } from '../src/auth/auth.service.js';
+import { Clock } from '../src/common/time/clock.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 
-export async function createTestApp(): Promise<INestApplication> {
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+export interface TestAppOptions {
+  /** Relógio fixo (FixedClock) para regras que dependem de "hoje". */
+  clock?: Clock;
+}
+
+export async function createTestApp(
+  options: TestAppOptions = {},
+): Promise<INestApplication> {
+  let builder = Test.createTestingModule({ imports: [AppModule] })
     // Custo baixo do hash: o padrão leva ~0,3 s e 128 MiB por senha.
     .overrideProvider(PasswordHasher)
-    .useValue(new PasswordHasher({ logN: 10 }))
-    .compile();
+    .useValue(new PasswordHasher({ logN: 10 }));
+  if (options.clock)
+    builder = builder.overrideProvider(Clock).useValue(options.clock);
+  const moduleRef = await builder.compile();
   const app = moduleRef.createNestApplication();
   configureApp(app);
   await app.init();
@@ -23,28 +34,87 @@ export interface TestFamily {
   accessToken: string;
   refreshToken: string;
   familyId: string;
+  guardianId: string;
 }
 
 let counter = 0;
 
 /** Cadastra uma família nova (e-mail único) e devolve a sessão. */
-export async function signUpFamily(app: INestApplication): Promise<TestFamily> {
+export async function signUpFamily(
+  app: INestApplication,
+  extra: { timezone?: string } = {},
+): Promise<TestFamily> {
   const email = `teste-${Date.now()}-${counter++}@exemplo.com`;
   const res = await request(app.getHttpServer())
     .post('/auth/cadastro')
-    .send({ familyName: 'Família Teste', displayName: 'Responsável', email, password: 'senha-forte-123' })
+    .send({
+      familyName: 'Família Teste',
+      displayName: 'Responsável',
+      email,
+      password: 'senha-forte-123',
+      ...extra,
+    })
     .expect(201);
   return {
     email,
     accessToken: res.body.tokens.accessToken,
     refreshToken: res.body.tokens.refreshToken,
     familyId: res.body.user.familyId,
+    guardianId: res.body.user.id,
   };
 }
 
+/** Cadastra uma criança na família e devolve o id. */
+export async function createChild(
+  app: INestApplication,
+  family: TestFamily,
+  body: Partial<typeof childBody> = {},
+): Promise<string> {
+  const res = await request(app.getHttpServer())
+    .post('/criancas')
+    .set(bearer(family.accessToken))
+    .send({ ...childBody, ...body })
+    .expect(201);
+  return res.body.id;
+}
+
+/**
+ * Token do aparelho da criança, como o pareamento (módulo 1) vai emitir:
+ * grava um pareamento já confirmado e chama AuthService.issueChildTokens.
+ */
+export async function childSession(
+  app: INestApplication,
+  familyId: string,
+  childId: string,
+) {
+  const pairing = await app.get(PrismaService).devicePairing.create({
+    data: {
+      familyId,
+      childId,
+      codeHash: `teste-${Date.now()}-${counter++}`,
+      deviceName: 'Tablet de teste',
+      expiresAt: new Date(Date.now() + 60_000),
+      pairedAt: new Date(),
+    },
+  });
+  const tokens = await app
+    .get(AuthService)
+    .issueChildTokens(childId, pairing.id);
+  return { pairingId: pairing.id, accessToken: tokens.accessToken };
+}
+
+export function bearer(accessToken: string) {
+  return { Authorization: `Bearer ${accessToken}` };
+}
+
 /** Apaga as famílias de teste (as tabelas ligadas caem em cascata). */
-export async function deleteFamilies(app: INestApplication, familyIds: string[]): Promise<void> {
-  await app.get(PrismaService).family.deleteMany({ where: { id: { in: familyIds } } });
+export async function deleteFamilies(
+  app: INestApplication,
+  familyIds: string[],
+): Promise<void> {
+  await app
+    .get(PrismaService)
+    .family.deleteMany({ where: { id: { in: familyIds } } });
 }
 
 export const childBody = {
