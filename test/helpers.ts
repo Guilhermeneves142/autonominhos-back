@@ -39,7 +39,7 @@ export interface TestFamily {
 
 let counter = 0;
 
-/** Cadastra uma família nova (e-mail único) e devolve a sessão. */
+/** Cadastra uma família nova (e-mail único) e devolve tokens e ids. */
 export async function signUpFamily(
   app: INestApplication,
   extra: { timezone?: string } = {},
@@ -55,12 +55,17 @@ export async function signUpFamily(
       ...extra,
     })
     .expect(201);
+  // Cadastro devolve só os tokens; quem é o usuário vem de GET /auth/eu (como no app).
+  const me = await request(app.getHttpServer())
+    .get('/auth/eu')
+    .set('Authorization', `Bearer ${res.body.accessToken}`)
+    .expect(200);
   return {
     email,
-    accessToken: res.body.tokens.accessToken,
-    refreshToken: res.body.tokens.refreshToken,
-    familyId: res.body.user.familyId,
-    guardianId: res.body.user.id,
+    accessToken: res.body.accessToken,
+    refreshToken: res.body.refreshToken,
+    familyId: me.body.familyId,
+    guardianId: me.body.id,
   };
 }
 

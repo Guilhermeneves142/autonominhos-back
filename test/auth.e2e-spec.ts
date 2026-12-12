@@ -27,7 +27,7 @@ describe('Autenticação (e2e)', () => {
     return family;
   }
 
-  it('cadastra a família com o primeiro responsável e devolve a sessão', async () => {
+  it('cadastra a família e devolve só os tokens; o usuário vem de GET /auth/eu', async () => {
     const email = `novo-${Date.now()}@exemplo.com`;
     const res = await http()
       .post('/auth/cadastro')
@@ -38,16 +38,45 @@ describe('Autenticação (e2e)', () => {
         password: 'senha-forte-123',
       })
       .expect(201);
-    families.push(res.body.user.familyId);
 
-    expect(res.body.user).toMatchObject({
-      role: 'responsavel',
-      email,
-      name: 'Ana',
-    });
-    expect(res.body.user.passwordHash).toBeUndefined();
-    expect(res.body.tokens.accessToken).toEqual(expect.any(String));
-    expect(res.body.tokens.refreshToken).toEqual(expect.any(String));
+    expect(Object.keys(res.body).sort()).toEqual([
+      'accessToken',
+      'expiresIn',
+      'refreshToken',
+      'tokenType',
+    ]);
+    expect(res.body.tokenType).toBe('Bearer');
+
+    const me = await http()
+      .get('/auth/eu')
+      .set('Authorization', `Bearer ${res.body.accessToken}`)
+      .expect(200);
+    families.push(me.body.familyId);
+    expect(me.body).toMatchObject({ role: 'responsavel', email, name: 'Ana' });
+    expect(me.body.passwordHash).toBeUndefined();
+  });
+
+  it('o JWT de acesso leva só o identificador e o papel, sem dados pessoais', async () => {
+    const family = await newFamily();
+    const res = await http()
+      .post('/auth/entrar')
+      .send({ email: family.email, password: 'senha-forte-123' })
+      .expect(200);
+    const payload = JSON.parse(
+      Buffer.from(res.body.accessToken.split('.')[1], 'base64url').toString(),
+    );
+    expect(payload.sub).toBe(family.guardianId);
+    expect(payload.role).toBe('responsavel');
+    expect(Object.keys(payload).sort()).toEqual([
+      'exp',
+      'iat',
+      'jti',
+      'role',
+      'sub',
+    ]);
+    expect(res.body.accessToken).not.toContain(
+      Buffer.from(family.email).toString('base64url'),
+    );
   });
 
   it('recusa e-mail repetido com 409', async () => {
@@ -90,7 +119,13 @@ describe('Autenticação (e2e)', () => {
       .post('/auth/entrar')
       .send({ email: family.email, password: 'senha-forte-123' })
       .expect(200);
-    expect(res.body.tokens.accessToken).toEqual(expect.any(String));
+    expect(res.body).toMatchObject({
+      tokenType: 'Bearer',
+      accessToken: expect.any(String),
+      refreshToken: expect.any(String),
+      expiresIn: 900,
+    });
+    expect(res.body.user).toBeUndefined();
   });
 
   it('responde igual para senha errada e e-mail inexistente (401)', async () => {

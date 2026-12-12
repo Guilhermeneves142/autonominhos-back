@@ -43,11 +43,11 @@ e no [`openapi.json`](openapi.json) (versionado; o front gera os tipos dele). Co
 | Rota | O que faz |
 |---|---|
 | `GET /health` (aberta) | API e banco respondendo |
-| `POST /auth/cadastro` (aberta) | Cria a família e o primeiro responsável; devolve a sessão |
-| `POST /auth/entrar` (aberta) | Login por e-mail e senha; devolve `user` e `tokens` |
+| `POST /auth/cadastro` (aberta) | Cria a família e o primeiro responsável; devolve só os tokens |
+| `POST /auth/entrar` (aberta) | Login por e-mail e senha; devolve só os tokens (`tokenType`, `accessToken`, `expiresIn`, `refreshToken`) |
 | `POST /auth/renovar` (aberta) | Troca o refresh token por um par novo (uso único) |
 | `POST /auth/sair` (aberta) | Encerra a sessão do aparelho |
-| `GET /auth/eu` (também criança) | Quem está logado (`role`: `responsavel` ou `crianca`) |
+| `GET /auth/eu` (também criança) | Dados de quem está logado (`role`: `responsavel` ou `crianca`): chame depois de entrar |
 | `GET/PATCH /familia` | Família com responsáveis e crianças; muda nome e fuso |
 | `GET/POST /criancas`, `GET/PATCH/DELETE /criancas/:id` | Crianças da família |
 | `GET/POST /tarefas`, `GET/PATCH/DELETE /tarefas/:id` | Modelos de tarefa (apagar = arquivar) |

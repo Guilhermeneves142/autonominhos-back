@@ -5,18 +5,10 @@ import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
   toTokenPairResponse,
-  type SessionResponse,
   type TokenPairResponse,
 } from './auth.responses.js';
 import type { SignInInput, SignUpInput } from './auth.schemas.js';
-import type { AppClaims, GuardianUser } from './auth.types.js';
-
-const guardianSelect = {
-  id: true,
-  familyId: true,
-  email: true,
-  displayName: true,
-} as const;
+import type { AppClaims } from './auth.types.js';
 
 @Injectable()
 export class AuthService {
@@ -26,8 +18,8 @@ export class AuthService {
     private readonly tokens: TokenService,
   ) {}
 
-  /** Cria a família e o primeiro responsável e já devolve a sessão. */
-  async signUp(input: SignUpInput): Promise<SessionResponse> {
+  /** Cria a família e o primeiro responsável e já devolve os tokens (dados do usuário: GET /auth/eu). */
+  async signUp(input: SignUpInput): Promise<TokenPairResponse> {
     const passwordHash = await this.hasher.hash(input.password);
     try {
       // Insere e trata a violação de unicidade: consultar antes abriria uma corrida.
@@ -46,10 +38,10 @@ export class AuthService {
             displayName: input.displayName,
             preferences: { create: {} },
           },
-          select: guardianSelect,
+          select: { id: true },
         });
       });
-      return this.session(toGuardianUser(guardian));
+      return this.session(guardian.id);
     } catch (error) {
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -64,9 +56,10 @@ export class AuthService {
     }
   }
 
-  async signIn(input: SignInInput): Promise<SessionResponse> {
+  async signIn(input: SignInInput): Promise<TokenPairResponse> {
     const found = await this.prisma.guardian.findUnique({
       where: { email: input.email },
+      select: { id: true, passwordHash: true },
     });
     // Sem conta, verify() confere um hash falso: o tempo não revela quais e-mails existem.
     const valid = await this.hasher.verify(input.password, found?.passwordHash);
@@ -83,7 +76,7 @@ export class AuthService {
         data: { passwordHash: await this.hasher.hash(input.password) },
       });
     }
-    return this.session(toGuardianUser(found));
+    return this.session(found.id);
   }
 
   /**
@@ -111,27 +104,13 @@ export class AuthService {
     await this.tokens.revoke(refreshToken);
   }
 
-  private async session(user: GuardianUser): Promise<SessionResponse> {
+  /** Só o id vai no token (`sub`); nome, e-mail e família ficam no banco e saem em GET /auth/eu. */
+  private async session(guardianId: string): Promise<TokenPairResponse> {
     const claims: AppClaims = { role: 'responsavel' };
-    const tokens = await this.tokens.issue(user.id, {
+    const tokens = await this.tokens.issue(guardianId, {
       method: 'password',
       claims: { ...claims },
     });
-    return { user, tokens: toTokenPairResponse(tokens) };
+    return toTokenPairResponse(tokens);
   }
-}
-
-function toGuardianUser(row: {
-  id: string;
-  familyId: string;
-  email: string;
-  displayName: string;
-}): GuardianUser {
-  return {
-    role: 'responsavel',
-    id: row.id,
-    familyId: row.familyId,
-    email: row.email,
-    name: row.displayName,
-  };
 }

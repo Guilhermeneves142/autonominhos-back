@@ -27,8 +27,13 @@ export const authUserSchema = z
   .discriminatedUnion('role', [guardianUserSchema, childUserSchema])
   .meta({ id: 'Usuario' });
 
+/**
+ * Resposta de cadastro, login e renovação: só os tokens. O JWT de acesso carrega apenas
+ * o identificador (`sub`) e o papel (`role`); os dados do usuário vêm de `GET /auth/eu`.
+ */
 export const tokenPairSchema = z
   .object({
+    tokenType: z.literal('Bearer'),
     accessToken: z.string(),
     /** Segundos até o token de acesso vencer. */
     expiresIn: z.number().int(),
@@ -36,11 +41,6 @@ export const tokenPairSchema = z
   })
   .meta({ id: 'Tokens' });
 
-export const sessionSchema = z
-  .object({ user: guardianUserSchema, tokens: tokenPairSchema })
-  .meta({ id: 'Sessao' });
-
-export type SessionResponse = z.infer<typeof sessionSchema>;
 export type TokenPairResponse = z.infer<typeof tokenPairSchema>;
 
 /** Copia só os campos do contrato (o objeto do provider pode ganhar outros). */
@@ -61,6 +61,7 @@ export function toTokenPairResponse(tokens: {
   refreshToken?: string;
 }): TokenPairResponse {
   return {
+    tokenType: 'Bearer',
     accessToken: tokens.accessToken,
     expiresIn: tokens.expiresIn,
     refreshToken: tokens.refreshToken ?? '',

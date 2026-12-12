@@ -68,6 +68,20 @@ Prontos: `auth`, `familias`, `pontos` (extrato), `tarefas`. Divisão entre os qu
 - Transação: `Tx` / `Db` e `lockChild(tx, familyId, childId)` para serializar saldo e escolhas (`common/db/tx.ts`).
 - Ação de responsável: `recordAudit(tx, …)` na mesma transação. Repetir transição = 200 sem efeito.
 
+## Login (como funciona)
+
+- `@nestjs/authentication`: **toda rota é fechada por padrão** (guard global). Rota aberta leva `@Public()`.
+- Cadastro, entrar e renovar devolvem **só os tokens**: `{ tokenType: 'Bearer', accessToken, expiresIn, refreshToken }`.
+  Os dados do usuário vêm de uma segunda chamada, **`GET /auth/eu`** (o "user info"). Nunca devolva o usuário junto do token.
+- O JWT de acesso (15 min, `JWT_SECRET` com 32+ caracteres) leva só o identificador (`sub`) e o papel (`role`; a criança
+  também `pairingId`). **Nada de nome, e-mail ou família no token**: `JwtAuth` recarrega o usuário do banco a cada requisição.
+- Refresh token de 30 dias, de uso único e com rotação; reuso revoga a família inteira de tokens. Fica no Postgres
+  (`PrismaRefreshTokenStore`).
+- No controller: `@CurrentUser() user` (ou `@CurrentUser('familyId')`) e passe para o service, que filtra por ele.
+- Entrar é `POST` com 200. Senha errada e e-mail inexistente respondem igual (401 `CREDENCIAIS_INVALIDAS`).
+- Em teste, baixe o custo do hash: `overrideProvider(PasswordHasher).useValue(new PasswordHasher({ logN: 10 }))`
+  (veja `test/helpers.ts`, que também tem `signUpFamily`, `childSession` e `deleteFamilies`).
+
 ## Papéis
 
 - `AuthUser` = `GuardianUser` (`role: 'responsavel'`) | `ChildUser` (`role: 'crianca'`, token do aparelho pareado).

@@ -3,6 +3,7 @@
   "paths": {
     "/auth/cadastro": {
       "post": {
+        "description": "Os dados do usuário não vêm aqui: chame GET /auth/eu com o token de acesso.",
         "operationId": "AuthController_signUp",
         "parameters": [],
         "requestBody": {
@@ -21,7 +22,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Sessao"
+                  "$ref": "#/components/schemas/Tokens"
                 }
               }
             }
@@ -47,7 +48,7 @@
             }
           }
         },
-        "summary": "Cria a família e o primeiro responsável; já devolve a sessão",
+        "summary": "Cria a família e o primeiro responsável; já devolve os tokens",
         "tags": [
           "auth"
         ]
@@ -55,6 +56,7 @@
     },
     "/auth/entrar": {
       "post": {
+        "description": "Devolve só os tokens. O JWT de acesso carrega o id do usuário (`sub`) e o papel (`role`); nome, e-mail e família vêm de GET /auth/eu.",
         "operationId": "AuthController_signIn",
         "parameters": [],
         "requestBody": {
@@ -73,13 +75,23 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Sessao"
+                  "$ref": "#/components/schemas/Tokens"
                 }
               }
             }
           },
           "400": {
             "description": "Dados fora do formato (VALIDACAO, com `details`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem login ou sessão vencida",
             "content": {
               "application/json": {
                 "schema": {
@@ -184,6 +196,7 @@
     },
     "/auth/eu": {
       "get": {
+        "description": "O \"user info\": chame logo depois de entrar, cadastrar ou parear o aparelho.",
         "operationId": "AuthController_me",
         "parameters": [],
         "responses": {
@@ -213,7 +226,7 @@
             "bearer": []
           }
         ],
-        "summary": "Quem está logado (responsável ou criança)",
+        "summary": "Dados de quem está logado (responsável ou criança)",
         "tags": [
           "auth"
         ]
@@ -1929,7 +1942,7 @@
   "info": {
     "title": "Autonominhos API",
     "description": "API do Autonominhos: famílias, tarefas, aprovações e pontos. Convenções na ADR-0019 do autonominhos-front.",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "contact": {}
   },
   "tags": [],
@@ -1975,62 +1988,15 @@
           "password"
         ]
       },
-      "Sessao": {
-        "type": "object",
-        "properties": {
-          "user": {
-            "$ref": "#/components/schemas/UsuarioResponsavel"
-          },
-          "tokens": {
-            "$ref": "#/components/schemas/Tokens"
-          }
-        },
-        "required": [
-          "user",
-          "tokens"
-        ],
-        "additionalProperties": false
-      },
-      "UsuarioResponsavel": {
-        "type": "object",
-        "properties": {
-          "role": {
-            "type": "string",
-            "enum": [
-              "responsavel"
-            ]
-          },
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          },
-          "familyId": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          },
-          "email": {
-            "type": "string",
-            "format": "email",
-            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
-          },
-          "name": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "role",
-          "id",
-          "familyId",
-          "email",
-          "name"
-        ],
-        "additionalProperties": false
-      },
       "Tokens": {
         "type": "object",
         "properties": {
+          "tokenType": {
+            "type": "string",
+            "enum": [
+              "Bearer"
+            ]
+          },
           "accessToken": {
             "type": "string"
           },
@@ -2044,6 +2010,7 @@
           }
         },
         "required": [
+          "tokenType",
           "accessToken",
           "expiresIn",
           "refreshToken"
@@ -2148,6 +2115,43 @@
             "$ref": "#/components/schemas/UsuarioCrianca"
           }
         ]
+      },
+      "UsuarioResponsavel": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "responsavel"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "familyId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "id",
+          "familyId",
+          "email",
+          "name"
+        ],
+        "additionalProperties": false
       },
       "UsuarioCrianca": {
         "type": "object",

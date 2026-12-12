@@ -4,10 +4,8 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { ApiRoute } from '../common/http/api-route.decorator.js';
 import {
   authUserSchema,
-  sessionSchema,
   toAuthUserResponse,
   tokenPairSchema,
-  type SessionResponse,
   type TokenPairResponse,
 } from './auth.responses.js';
 import {
@@ -30,15 +28,17 @@ export class AuthController {
   @Public()
   @Post('cadastro')
   @ApiRoute({
-    summary: 'Cria a família e o primeiro responsável; já devolve a sessão',
+    summary: 'Cria a família e o primeiro responsável; já devolve os tokens',
+    description:
+      'Os dados do usuário não vêm aqui: chame GET /auth/eu com o token de acesso.',
     status: 201,
-    response: sessionSchema,
+    response: tokenPairSchema,
     errors: [400, 409],
     public: true,
   })
   signUp(
     @Body({ schema: signUpSchema }) body: SignUpInput,
-  ): Promise<SessionResponse> {
+  ): Promise<TokenPairResponse> {
     return this.auth.signUp(body);
   }
 
@@ -47,14 +47,17 @@ export class AuthController {
   @Post('entrar')
   @ApiRoute({
     summary: 'Login do responsável por e-mail e senha',
+    description:
+      'Devolve só os tokens. O JWT de acesso carrega o id do usuário (`sub`) e o papel (`role`); ' +
+      'nome, e-mail e família vêm de GET /auth/eu.',
     status: 200,
-    response: sessionSchema,
-    errors: [400],
+    response: tokenPairSchema,
+    errors: [400, 401],
     public: true,
   })
   signIn(
     @Body({ schema: signInSchema }) body: SignInInput,
-  ): Promise<SessionResponse> {
+  ): Promise<TokenPairResponse> {
     return this.auth.signIn(body);
   }
 
@@ -89,7 +92,9 @@ export class AuthController {
   @Roles('responsavel', 'crianca')
   @ApiBearerAuth()
   @ApiRoute({
-    summary: 'Quem está logado (responsável ou criança)',
+    summary: 'Dados de quem está logado (responsável ou criança)',
+    description:
+      'O "user info": chame logo depois de entrar, cadastrar ou parear o aparelho.',
     response: authUserSchema,
   })
   me(@CurrentUser() user: AuthUser) {
