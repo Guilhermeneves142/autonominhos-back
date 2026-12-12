@@ -30,7 +30,9 @@ export const iconSchema = z.string().trim().min(1).max(40);
 export const queryBoolean = z.stringbool();
 
 /** PATCH: exige ao menos um campo. */
-export function atLeastOneField<T extends z.ZodObject>(schema: T) {
+export function atLeastOneField<T extends z.core.$ZodLooseShape>(
+  schema: z.ZodObject<T>,
+) {
   return schema.partial().refine((value) => Object.keys(value).length > 0, {
     message: 'Envie ao menos um campo para alterar',
   });

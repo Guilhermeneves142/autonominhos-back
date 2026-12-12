@@ -7,6 +7,7 @@ import { FamiliasModule } from './familias/familias.module.js';
 import { HealthModule } from './health/health.module.js';
 import { PontosModule } from './pontos/pontos.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { TarefasModule } from './tarefas/tarefas.module.js';
 
 @Module({
   imports: [
@@ -16,8 +17,9 @@ import { PrismaModule } from './prisma/prisma.module.js';
     AuthModule,
     FamiliasModule,
     PontosModule,
+    TarefasModule,
     HealthModule,
-    // módulos de feature (auth, familias, tarefas, pontos...) entram aqui
+    // módulos de feature entram aqui (pnpm novo:modulo <nome> lembra de registrar)
   ],
 })
 export class AppModule {}

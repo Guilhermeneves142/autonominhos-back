@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  Logger,
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -19,6 +20,9 @@ function prismaError(code: string) {
 
 describe('ApiExceptionFilter', () => {
   const filter = new ApiExceptionFilter();
+  beforeAll(() => {
+    vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+  });
 
   it('AppError sai como foi lançado', () => {
     expect(
