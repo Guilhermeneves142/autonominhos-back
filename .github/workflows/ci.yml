@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: lint, typecheck, test e e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: autonominhos
+          POSTGRES_PASSWORD: autonominhos
+          POSTGRES_DB: autonominhos
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U autonominhos -d autonominhos"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://autonominhos:autonominhos@localhost:5432/autonominhos?schema=public
+      JWT_SECRET: segredo-de-ci-com-mais-de-32-caracteres
+      CORS_ORIGINS: http://localhost:3000
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Instalar (gera o cliente do Prisma)
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Testes unitários
+        run: pnpm test
+
+      - name: Nenhum TODO(modulo) esquecido
+        run: |
+          if grep -rn "TODO(modulo)" src test; then
+            echo "::error::Troque os TODO(modulo) do gerador (docs/checklist-modulo.md)."
+            exit 1
+          fi
+
+      - name: Contrato OpenAPI em dia (openapi.json)
+        run: |
+          pnpm openapi
+          git diff --exit-code openapi.json || (echo "::error::Rode pnpm openapi e commite o openapi.json." && exit 1)
+
+      - name: Aplicar migrations
+        run: pnpm db:deploy
+
+      - name: Schema igual às migrations
+        run: |
+          npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code \
+            || (echo "::error::O schema.prisma mudou sem migration. Rode pnpm db:migrate --name <nome>." && exit 1)
+
+      - name: Testes e2e
+        run: pnpm test:e2e
