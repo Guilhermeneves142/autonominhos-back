@@ -14,7 +14,7 @@ leia o [modelo de domínio](https://github.com/Guilhermeneves142/autonominhos-fr
 | Framework | NestJS 12 (ESM: imports relativos terminam em `.js`, sem `__dirname`) |
 | Banco | PostgreSQL (`docker-compose.yml`) |
 | ORM e migrations | Prisma 7 com `@prisma/adapter-pg`; cliente gerado em `src/generated/prisma` (não versionado) |
-| Validação | Zod + `StandardSchemaValidationPipe` (`@Body({ schema })`, `@Param('id', { schema })`) |
+| Validação | Zod 4 + `StandardSchemaValidationPipe` (`@Body({ schema })`, `@Param('id', idParam)`), mensagens pt-BR |
 | Configuração | `@nestjs/config` validado por `src/config/env.ts` (a API não sobe com variável errada) |
 | Contrato | OpenAPI em `/docs` (JSON em `/docs-json`); o front gera os tipos a partir dele |
 | Testes e lint | Vitest (`*.spec.ts` ao lado do código, e2e em `test/`) e oxlint |
@@ -27,33 +27,53 @@ em `.claude/skills/` e a documentação (https://docs.nestjs.com/llms.txt, https
 ```
 src/
 ├── main.ts              # sobe a app na porta configurada
-├── app.setup.ts         # CORS, validação e OpenAPI (usado também pelos testes e2e)
-├── app.module.ts        # módulo raiz: importa config, Prisma e os módulos de feature
+├── app.setup.ts         # CORS, Zod pt-BR, filtro de erros, OpenAPI (usado também pelos testes e2e)
+├── app.module.ts        # módulo raiz: config, Prisma, Time, Auth e os módulos de feature
+├── openapi.ts           # pnpm openapi → openapi.json (contrato com o front)
 ├── config/env.ts        # esquema das variáveis de ambiente
 ├── prisma/              # PrismaService (um cliente só, global)
-├── auth/                # cadastro, entrar, renovar, sair, eu (JWT + refresh token no Postgres)
-├── familias/            # família e crianças (CRUD isolado por família)
+├── common/              # peças compartilhadas (abaixo): use, não reinvente
+├── auth/                # cadastro, entrar, renovar, sair, eu; papéis (@Roles)
+├── familias/            # família e crianças
+├── pontos/              # LedgerService: o ÚNICO que grava no extrato
+├── tarefas/             # GABARITO: modelos, blocos de escolha, ocorrências e máquina de estados
 ├── health/              # GET /health (API + banco)
-└── <feature>/           # um módulo por feature: controller, service, schemas Zod, testes
+└── <feature>/           # pnpm novo:modulo <nome> (templates/modulo)
 prisma/
-├── schema.prisma        # modelo do banco (espelha docs/05-dominio.md)
-└── migrations/          # SQL versionado (gerado por pnpm db:migrate)
+├── schema.prisma        # modelo do banco (ADR-0020)
+├── migrations/          # SQL versionado (CHECKs e triggers escritos à mão no fim do arquivo)
+└── seed.ts              # Família Andrade (pnpm db:seed)
+docs/checklist-modulo.md # o que todo módulo precisa ter antes do PR
 ```
 
-Prontos: `auth` e `familias` (família + crianças). Previstos: convite de responsável e pareamento do
-aparelho da criança, `tarefas` (modelos e ocorrências), `aprovacoes`, `pontos` (extrato, experiências,
-trocas), `escola`, `notificacoes`.
+Prontos: `auth`, `familias`, `pontos` (extrato), `tarefas`. Divisão entre os quatro devs:
 
-## Login (como funciona)
+| Módulo | Escopo | Pontos de integração prontos |
+|---|---|---|
+| 1 | Convite de responsável, pareamento do aparelho, preferências | `AuthService.issueChildTokens(childId, pairingId)`; `DevicePairing` já valida a sessão da criança em `JwtAuth` |
+| 2 | Tarefas e ocorrências | Já feito (`src/tarefas`); evolui a partir dele |
+| 3 | Aprovações, pontos, experiências, trocas, ajuda | `decideTransition` (tarefas.rules), `LedgerService.credit/debit/balance`, `@IdempotencyKey()`, `lockChild` |
+| 4 | Escola e notificações | Ocorrência que chega em `enviada` (em `OcorrenciasService.act`) é o gancho do aviso "aguardando você" |
 
-- `@nestjs/authentication`: **toda rota é fechada por padrão** (guard global). Rota aberta leva `@Public()`.
-- Token de acesso JWT de 15 min (`JWT_SECRET`, mínimo 32 caracteres) + refresh token de 30 dias, de uso único
-  e com rotação; reuso revoga a família inteira. Os refresh tokens ficam no Postgres (`PrismaRefreshTokenStore`).
-- `JwtAuth` recarrega o responsável do banco a cada requisição. No controller:
-  `@CurrentUser('familyId') familyId` e passe para o service, que filtra por ele.
-- Entrar é `POST` com `@HttpCode(200)`. Senha errada e e-mail inexistente respondem igual (401).
-- Em teste, baixe o custo do hash: `overrideProvider(PasswordHasher).useValue(new PasswordHasher({ logN: 10 }))`
-  (veja `test/helpers.ts`, que também tem `signUpFamily` e `deleteFamilies`).
+## Convenções (ADR-0019) e peças compartilhadas
+
+- Rota pt-BR plural kebab-case; campos JSON em inglês camelCase com os nomes do `@app/domain`; enums em pt-BR.
+- Lista = `{ items }`; paginada = `{ items, nextCursor }` (`pageQuerySchema`, `cursorWhere`, `toPage` em `common/http/pagination.ts`).
+- Instante ISO UTC; dia civil `YYYY-MM-DD` no fuso da família; horário `HH:MM` (`common/http/schemas.ts`).
+- Erro: só `AppError` (`common/errors`), com `code` da lista fechada `error-codes.ts`. O `ApiExceptionFilter` traduz
+  validação, Prisma (P2002 → 409, P2025 → 404, P2003 → 422) e o resto para `{ statusCode, code, message, details? }`.
+- Toda rota: `@ApiRoute({ summary, response, errors, status })`. Resposta = schema Zod com `.meta({ id })` + mapper `toXResponse`.
+- Escopo: `familyScope(user)` / `childScope(user)` / `assertSameChild` (`common/auth/scope.ts`).
+- "Hoje": `Clock` (injetável; `FixedClock` nos testes) + `familyToday(db, clock, familyId)`. Nada de `new Date()` em regra.
+- Transação: `Tx` / `Db` e `lockChild(tx, familyId, childId)` para serializar saldo e escolhas (`common/db/tx.ts`).
+- Ação de responsável: `recordAudit(tx, …)` na mesma transação. Repetir transição = 200 sem efeito.
+
+## Papéis
+
+- `AuthUser` = `GuardianUser` (`role: 'responsavel'`) | `ChildUser` (`role: 'crianca'`, token do aparelho pareado).
+- Sem `@Roles(...)`, a rota é **só de responsável** (`RolesInterceptor` global, 403 para a criança).
+  Rota da criança: `@Roles('responsavel', 'crianca')` e no service `childScope(user)` (ela só vê as linhas dela).
+- Revogar o pareamento derruba o token da criança na requisição seguinte.
 
 ## Regras — inegociáveis
 
@@ -79,7 +99,10 @@ pnpm install            # também gera o cliente do Prisma
 cp .env.example .env
 pnpm db:up              # Postgres no Docker
 pnpm db:migrate         # aplica migrations (e cria uma nova se o schema mudou: --name <nome>)
+pnpm db:seed            # Família Andrade (marina@exemplo.com / autonominhos123)
 pnpm start:dev          # http://localhost:3333 · docs em /docs
+pnpm novo:modulo <nome> --recurso <Recurso> --modelo <ModeloPrisma>
+pnpm openapi            # regrava openapi.json (commite quando o contrato mudar)
 pnpm lint
 pnpm test               # unitários
 pnpm test:e2e           # e2e (precisa do banco de pé)
@@ -87,9 +110,15 @@ pnpm typecheck
 pnpm build
 ```
 
-Sem Docker: `npx prisma dev --detach` sobe um Postgres local e imprime a URL para o `DATABASE_URL`.
+Sem Docker: `npx prisma dev start autonominhos` (`--detach` para criar) sobe um Postgres local (PGlite).
+Ponha a URL em `DATABASE_URL` e a da porta seguinte em `SHADOW_DATABASE_URL`, senão `migrate dev` falha
+copiando o `template1`. O PGlite não aguenta conexões de vários processos: por isso o e2e roda um arquivo por vez
+(`fileParallelism: false`). Se `migrate dev` reclamar de terminal não interativo, gere o SQL com
+`npx prisma migrate diff --from-migrations prisma/migrations --to-schema prisma/schema.prisma --script`
+numa pasta nova de `prisma/migrations/` e aplique com `pnpm db:deploy`.
 
-**Pronto = `pnpm lint`, `pnpm typecheck`, `pnpm test` e `pnpm test:e2e` passando.**
+**Pronto = `pnpm lint`, `pnpm typecheck`, `pnpm test` e `pnpm test:e2e` passando**, `openapi.json` em dia e o
+[checklist de módulo](docs/checklist-modulo.md) cumprido. O CI (`.github/workflows/ci.yml`) confere tudo isso.
 Mudou o banco → migration nova no mesmo commit (nunca edite migration já aplicada).
 
 ## Documentação

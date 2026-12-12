@@ -19,15 +19,26 @@ pnpm install
 cp .env.example .env
 pnpm db:up          # Postgres 18 em localhost:5432
 pnpm db:migrate     # cria as tabelas
+pnpm db:seed        # Família Andrade de exemplo (opcional, refaz do zero a cada vez)
 pnpm start:dev      # http://localhost:3333
 ```
+
+Sem Docker: `npx prisma dev start autonominhos` (ou `--detach` na primeira vez) e copie as URLs para
+`DATABASE_URL` e `SHADOW_DATABASE_URL` (veja `.env.example`).
+
+**Seed:** `marina@exemplo.com` e `rafael@exemplo.com`, senha `autonominhos123`, PIN do adulto `1234`.
+São as mesmas crianças (Lia, Theo, Bia), tarefas, experiências e avisos dos dados de exemplo do front,
+com a semana atual já em andamento e tarefas esperando confirmação. Só para desenvolvimento.
 
 - Saúde: http://localhost:3333/health
 - Documentação da API (OpenAPI): http://localhost:3333/docs · JSON em `/docs-json`
 
 ## Rotas
 
-Tudo exige `Authorization: Bearer <token>`, exceto o que está marcado como aberto. Contrato completo em `/docs`.
+Tudo exige `Authorization: Bearer <token>`, exceto o que está marcado como aberto. Contrato completo em `/docs`
+e no [`openapi.json`](openapi.json) (versionado; o front gera os tipos dele). Convenções na
+[ADR-0019](https://github.com/Guilhermeneves142/autonominhos-front/blob/main/docs/adr/0019-convencoes-da-api.md).
+"Criança" = token do aparelho pareado; sem a marca, a rota é só de responsável.
 
 | Rota | O que faz |
 |---|---|
@@ -36,9 +47,17 @@ Tudo exige `Authorization: Bearer <token>`, exceto o que está marcado como aber
 | `POST /auth/entrar` (aberta) | Login por e-mail e senha; devolve `user` e `tokens` |
 | `POST /auth/renovar` (aberta) | Troca o refresh token por um par novo (uso único) |
 | `POST /auth/sair` (aberta) | Encerra a sessão do aparelho |
-| `GET /auth/eu` | Responsável logado |
-| `GET /familia` | Família com responsáveis e crianças |
-| `GET/POST /criancas`, `GET/PATCH/DELETE /criancas/:id` | Crianças da família (de outra família: 404) |
+| `GET /auth/eu` (também criança) | Quem está logado (`role`: `responsavel` ou `crianca`) |
+| `GET/PATCH /familia` | Família com responsáveis e crianças; muda nome e fuso |
+| `GET/POST /criancas`, `GET/PATCH/DELETE /criancas/:id` | Crianças da família |
+| `GET/POST /tarefas`, `GET/PATCH/DELETE /tarefas/:id` | Modelos de tarefa (apagar = arquivar) |
+| `GET/POST /blocos-de-escolha`, `PATCH/DELETE /blocos-de-escolha/:id` | Blocos "Eu escolho" (R6) |
+| `GET /criancas/:childId/agenda` (também criança) | Ocorrências de um intervalo (`from`, `to`, máx. 31 dias) |
+| `GET/PATCH /ocorrencias/:id` (também criança) | Uma ocorrência; marcar passos e ordem |
+| `POST /ocorrencias/:id/{iniciar,pausar,retomar,terminar,tentar-novamente}` (também criança) | Máquina de estados |
+
+Erros sempre como `{ statusCode, code, message, details? }`, com `code` de uma lista fechada e `message` em pt-BR.
+Registro de outra família responde 404.
 
 ## Banco
 
@@ -48,15 +67,32 @@ modelos e ocorrências de tarefa, aprovações, pedidos de ajuda, extrato de pon
 trocas, agenda escolar e notificações.
 
 ```bash
-pnpm db:migrate --name <nome>   # nova migration depois de mudar o schema
+pnpm db:migrate --name <nome>   # nova migration depois de mudar o schema (vai no mesmo commit)
 pnpm db:studio                  # navegar nos dados
 pnpm db:reset                   # recria o banco local do zero
 ```
 
-## Testes
+Detalhes do modelo (família em toda tabela, fuso, ocorrências sob demanda, soft delete) na
+[ADR-0020](https://github.com/Guilhermeneves142/autonominhos-front/blob/main/docs/adr/0020-modelo-de-dados.md).
+
+## Módulo novo
 
 ```bash
-pnpm test        # unitários (Vitest)
-pnpm test:e2e    # e2e contra o Postgres local
-pnpm lint        # oxlint
+pnpm novo:modulo experiencias --recurso Experiencia --modelo Experience
 ```
+
+Gera controller, service, schemas, respostas e testes no padrão do `src/tarefas` (o gabarito).
+Siga o [checklist de módulo pronto](docs/checklist-modulo.md).
+
+## Testes e CI
+
+```bash
+pnpm lint        # oxlint
+pnpm typecheck
+pnpm test        # unitários (Vitest)
+pnpm test:e2e    # e2e contra o Postgres local (um arquivo por vez)
+pnpm openapi     # regrava o openapi.json (commite junto quando o contrato mudar)
+```
+
+O CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) roda tudo isso com um Postgres 18, aplica as
+migrations, confere que o schema bate com elas e que o `openapi.json` está em dia.

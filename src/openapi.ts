@@ -6,7 +6,8 @@ import { NestFactory } from '@nestjs/core';
 
 // O ConfigModule valida as variáveis ao importar o AppModule: valores de mentira bastam aqui
 // (o Prisma só conecta na primeira consulta, que não acontece).
-process.env.DATABASE_URL ??= 'postgresql://openapi:openapi@localhost:5432/openapi';
+process.env.DATABASE_URL ??=
+  'postgresql://openapi:openapi@localhost:5432/openapi';
 process.env.JWT_SECRET ??= 'somente-para-gerar-o-documento-openapi';
 
 const { AppModule } = await import('./app.module.js');
@@ -16,4 +17,6 @@ const app = await NestFactory.create(AppModule, { logger: ['error'] });
 const document = createOpenApiDocument(app);
 writeFileSync('openapi.json', `${JSON.stringify(document, null, 2)}\n`);
 await app.close();
-console.log(`openapi.json gerado: ${Object.keys(document.paths).length} rotas, versão ${document.info.version}.`);
+console.log(
+  `openapi.json gerado: ${Object.keys(document.paths).length} rotas, versão ${document.info.version}.`,
+);
