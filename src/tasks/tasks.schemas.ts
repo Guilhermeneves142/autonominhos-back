@@ -8,7 +8,7 @@ import {
   uuidSchema,
 } from '../common/http/schemas.js';
 
-// Same values as the Prisma enums and @app/domain.
+// Valores iguais aos enums do Prisma e do @app/domain.
 export const periodSchema = z.enum(['morning', 'afternoon', 'evening']);
 export const categorySchema = z.enum([
   'self_care',
@@ -21,7 +21,7 @@ export const categorySchema = z.enum([
 export const confirmationLevelSchema = z.enum(['auto', 'photo', 'guardian']);
 
 export const stepInputSchema = z.object({
-  /** Keep the id of steps that already existed (occurrences store which ones were done). */
+  /** Mantenha o id das etapas que já existiam (as ocorrências guardam quais foram feitas). */
   id: z.string().trim().min(1).max(40).optional(),
   label: z.string().trim().min(1, 'Descreva a etapa').max(80),
   icon: iconSchema.optional(),
@@ -31,9 +31,9 @@ const templateFields = z.object({
   title: z.string().trim().min(1, 'Dê um nome para a tarefa').max(80),
   icon: iconSchema,
   category: categorySchema,
-  /** No steps = a single step (R7). */
+  /** Sem etapas = uma etapa única (R7). */
   steps: z.array(stepInputSchema).max(12).default([]),
-  /** Days of the week (0 = Sunday). */
+  /** Dias da semana (0 = domingo). */
   weekdays: z
     .array(z.number().int().min(0).max(6))
     .min(1, 'Escolha ao menos um dia')
@@ -45,12 +45,12 @@ const templateFields = z.object({
   confirmationLevel: confirmationLevelSchema,
   points: z.number().int().min(0).max(1000),
   skillId: uuidSchema,
-  /** Children who do the task. */
+  /** Crianças que fazem a tarefa. */
   childIds: z
     .array(uuidSchema)
     .min(1, 'Escolha ao menos uma criança')
     .refine((ids) => new Set(ids).size === ids.length, 'Criança repetida'),
-  /** "Eu escolho" block (R6); null takes it out of the block. */
+  /** Bloco "Eu escolho" (R6); null tira do bloco. */
   choiceGroupId: uuidSchema.nullable().optional(),
 });
 
@@ -66,7 +66,7 @@ export type UpdateTemplateInput = z.infer<typeof updateTemplateSchema>;
 
 export const listTemplatesQuerySchema = z.object({
   childId: uuidSchema.optional(),
-  /** true = archived only; default: active only. */
+  /** true = só arquivadas; padrão: só ativas. */
   archived: queryBoolean.optional(),
 });
 export type ListTemplatesQuery = z.infer<typeof listTemplatesQuerySchema>;
@@ -80,9 +80,9 @@ export type ChoiceGroupInput = z.infer<typeof choiceGroupInputSchema>;
 
 export const agendaQuerySchema = z
   .object({
-    /** First day (default: today in the family's time zone). */
+    /** Primeiro dia (padrão: hoje no fuso da família). */
     from: civilDateSchema.optional(),
-    /** Last day, inclusive (default: same as `from`). At most 31 days. */
+    /** Último dia, inclusive (padrão: igual a `from`). Máximo de 31 dias. */
     to: civilDateSchema.optional(),
   })
   .refine((q) => !q.from || !q.to || q.from <= q.to, {
@@ -93,9 +93,9 @@ export type AgendaQuery = z.infer<typeof agendaQuerySchema>;
 
 export const finishOccurrenceSchema = z
   .object({
-    /** Checked steps (ids from `task.steps`). */
+    /** Etapas marcadas (ids de `task.steps`). */
     completedSteps: z.array(z.string().min(1).max(40)).max(12).optional(),
-    /** Path of the photo already uploaded (`photo` confirmation). */
+    /** Caminho da foto já enviada (confirmação `photo`). */
     evidencePath: z.string().trim().min(1).max(300).optional(),
   })
   .meta({ id: 'FinishOccurrence' });
@@ -103,9 +103,9 @@ export type FinishOccurrenceInput = z.infer<typeof finishOccurrenceSchema>;
 
 export const updateOccurrenceSchema = atLeastOneField(
   z.object({
-    /** Progress of the guided task. */
+    /** Progresso da Tarefa guiada. */
     completedSteps: z.array(z.string().min(1).max(40)).max(12),
-    /** "I choose the order" (C03) within the period. */
+    /** "Eu escolho a ordem" (C03) dentro do período. */
     order: z.number().int().min(0).max(50),
   }),
 ).meta({ id: 'UpdateOccurrence' });

@@ -27,7 +27,7 @@ import {
 } from './families.responses.js';
 import { FamiliesService } from './families.service.js';
 
-/** No @Roles: guardians only (a child does not see the CRUD, ADR-0005). */
+/** Sem @Roles: só responsável (a criança não vê CRUD, ADR-0005). */
 @ApiTags('families')
 @ApiBearerAuth()
 @Controller()

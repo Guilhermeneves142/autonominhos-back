@@ -1,14 +1,14 @@
 import { z } from 'zod';
 import { ERROR_CODES } from './error-codes.js';
 
-/** Body of EVERY error response from the API. */
+/** Corpo de TODA resposta de erro da API. */
 export const errorResponseSchema = z
   .object({
     statusCode: z.number().int(),
     code: z.enum(ERROR_CODES),
-    /** Message in pt-BR, ready to show. */
+    /** Mensagem em pt-BR, pronta para mostrar. */
     message: z.string(),
-    /** Only on validation errors: one item per field. */
+    /** Só em erros de validação: um item por campo. */
     details: z
       .array(z.object({ path: z.string(), message: z.string() }))
       .optional(),

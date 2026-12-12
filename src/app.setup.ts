@@ -6,7 +6,7 @@ import { ApiExceptionFilter } from './common/errors/api-exception.filter.js';
 import { useZodPortuguese } from './common/zod-locale.js';
 import type { Env } from './config/env.js';
 
-/** App configuration shared between main.ts and the e2e tests. */
+/** Configuração da app compartilhada entre main.ts e os testes e2e. */
 export function configureApp(app: INestApplication): void {
   const config = app.get<ConfigService<Env, true>>(ConfigService);
 
@@ -17,17 +17,17 @@ export function configureApp(app: INestApplication): void {
       .split(',')
       .map((o) => o.trim()),
   });
-  // Validates @Body({ schema }) / @Param(..., { schema }) with Zod (Standard Schema), messages in pt-BR.
+  // Valida @Body({ schema }) / @Param(..., { schema }) com Zod (Standard Schema), mensagens em pt-BR.
   useZodPortuguese();
   app.useGlobalPipes(new StandardSchemaValidationPipe());
-  // A single error format: { statusCode, code, message, details? } (ADR-0019).
+  // Um formato de erro só: { statusCode, code, message, details? } (ADR-0019).
   app.useGlobalFilters(new ApiExceptionFilter());
 
-  // Contract with the front end (ADR-0018): UI at /docs, JSON at /docs-json.
+  // Contrato com o front (ADR-0018): UI em /docs, JSON em /docs-json.
   SwaggerModule.setup('docs', app, () => createOpenApiDocument(app));
 }
 
-/** OpenAPI document (also used by `pnpm openapi`, which writes openapi.json). */
+/** Documento OpenAPI (também usado por `pnpm openapi`, que grava o openapi.json). */
 export function createOpenApiDocument(app: INestApplication) {
   const openapi = new DocumentBuilder()
     .setTitle('Autonominhos API')
@@ -40,5 +40,5 @@ export function createOpenApiDocument(app: INestApplication) {
   return SwaggerModule.createDocument(app, openapi);
 }
 
-/** Contract semver: bump the minor when adding a route/field, the major when breaking one. */
+/** Semver do contrato: suba o minor ao acrescentar rota/campo, o major ao quebrar. */
 export const API_VERSION = '0.5.0';

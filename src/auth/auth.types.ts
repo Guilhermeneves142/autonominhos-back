@@ -1,12 +1,12 @@
 /**
- * Who is calling the API (ADR-0005 and ADR-0019). Loaded from the database on every request.
+ * Quem está chamando a API (ADR-0005 e ADR-0019). Carregado do banco a cada requisição.
  *
- * - `guardian`: an adult with e-mail and password.
- * - `child`: a paired device. The token only reaches routes marked with
- *   `@Roles('child')` and only that child's data.
+ * - `guardian`: adulto com e-mail e senha.
+ * - `child`: aparelho pareado. O token só alcança as rotas marcadas com
+ *   `@Roles('child')` e só os dados daquela criança.
  *
- * In controllers: `@CurrentUser() user: AuthUser` (or `@CurrentUser('familyId')`).
- * Pass the whole `user` to the service when the route accepts both roles.
+ * Nos controllers: `@CurrentUser() user: AuthUser` (ou `@CurrentUser('familyId')`).
+ * Passe o `user` inteiro para o service quando a rota aceita os dois papéis.
  */
 export type Role = 'guardian' | 'child';
 
@@ -20,18 +20,18 @@ export interface GuardianUser {
 
 export interface ChildUser {
   role: 'child';
-  /** Same as `childId`: the token's `sub` is the child. */
+  /** Igual a `childId`: o `sub` do token é a criança. */
   id: string;
   childId: string;
   familyId: string;
   name: string;
-  /** Pairing that issued the token: revoking the pairing ends the session. */
+  /** Pareamento que emitiu o token: revogar o pareamento derruba a sessão. */
   pairingId: string;
 }
 
 export type AuthUser = GuardianUser | ChildUser;
 
-/** Custom claims that go in the access JWT (and carry over to the refresh token). */
+/** Claims próprias que vão no JWT de acesso (e seguem no refresh). */
 export interface AppClaims {
   role?: Role;
   pairingId?: string;

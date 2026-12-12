@@ -13,7 +13,7 @@ import { AppError, type ErrorDetail } from './app-error.js';
 import type { ErrorCode } from './error-codes.js';
 import type { ErrorResponse } from './error-response.js';
 
-/** Default message (pt-BR) per status, for errors that did not come from an AppError. */
+/** Mensagem padrão (pt-BR) por status, para erros que não vieram de um AppError. */
 const DEFAULTS: Record<number, { code: ErrorCode; message: string }> = {
   400: {
     code: 'VALIDATION',
@@ -55,14 +55,14 @@ const INTERNAL = {
 };
 
 /**
- * Global filter (registered in configureApp): every error response comes out as
+ * Filtro global (registrado em configureApp): toda resposta de erro sai como
  * `{ statusCode, code, message, details? }`.
  *
- * - AppError: goes out as thrown.
- * - Validation (StandardSchemaValidationPipe): 400 VALIDATION with `details` per field.
+ * - AppError: sai como foi lançado.
+ * - Validação (StandardSchemaValidationPipe): 400 VALIDACAO com `details` por campo.
  * - Prisma: P2002 → 409 ALREADY_EXISTS, P2025 → 404 NOT_FOUND, P2003 → 422 INVALID_REFERENCE.
- * - Other HttpExceptions (guard, router, body parser): status kept, default message in pt-BR.
- * - Anything else: generic 500, logged (without leaking detail).
+ * - Outras HttpException (guard, roteador, body parser): status mantido, mensagem padrão em pt-BR.
+ * - Qualquer outra coisa: 500 genérico, com log (sem vazar detalhe).
  */
 @Catch()
 export class ApiExceptionFilter implements ExceptionFilter {
@@ -149,8 +149,8 @@ const PRISMA_ERRORS: Record<string, ErrorResponse> = {
 };
 
 /**
- * The StandardSchemaValidationPipe answers `message: ["field: message", ...]`.
- * Turns that into `[{ path, message }]`. Returns undefined if it is not a validation error.
+ * O StandardSchemaValidationPipe responde `message: ["campo: mensagem", ...]`.
+ * Transforma em `[{ path, message }]`. Devolve undefined se não for erro de validação.
  */
 export function validationDetails(
   response: unknown,

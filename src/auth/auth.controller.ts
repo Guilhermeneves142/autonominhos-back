@@ -43,7 +43,7 @@ export class AuthController {
     return this.auth.signUp(body);
   }
 
-  /** Signing in creates nothing: 200, not 201. */
+  /** Entrar não cria nada: 200, não 201. */
   @Public()
   @Post('sign-in')
   @ApiRoute({

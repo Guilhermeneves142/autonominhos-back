@@ -18,17 +18,17 @@ const child: ChildUser = {
   pairingId: 'p1',
 };
 
-describe('family scope', () => {
-  it('a guardian sees the whole family', () => {
+describe('escopo por família', () => {
+  it('responsável enxerga a família toda', () => {
     expect(familyScope(guardian)).toEqual({ familyId: 'f1' });
     expect(childScope(guardian)).toEqual({ familyId: 'f1' });
   });
 
-  it('a child sees only their own rows', () => {
+  it('criança enxerga só as linhas dela', () => {
     expect(childScope(child)).toEqual({ familyId: 'f1', childId: 'c1' });
   });
 
-  it('a child asking for another child = 404', () => {
+  it('criança pedindo outra criança = 404', () => {
     expect(() => assertSameChild(child, 'c2')).toThrow(AppError);
     expect(() => assertSameChild(child, 'c1')).not.toThrow();
     expect(() => assertSameChild(guardian, 'c2')).not.toThrow();

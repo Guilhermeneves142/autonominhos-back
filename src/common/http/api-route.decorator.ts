@@ -15,27 +15,27 @@ const ERROR_TEXT: Record<ErrorStatus, string> = {
 };
 
 export interface ApiRouteOptions {
-  /** One sentence: it shows up in /docs and in the front end's generated type. */
+  /** Uma frase em pt-BR: aparece no /docs e no tipo gerado do front. */
   summary: string;
   description?: string;
-  /** Success status. Default: 200 (201 on @Post without `status`). 204 = no body. */
+  /** Status de sucesso. Padrão: 200 (201 em @Post sem `status`). 204 = sem corpo. */
   status?: 200 | 201 | 204;
-  /** Zod schema of the success response (required, except for 204). */
+  /** Schema Zod da resposta de sucesso (obrigatório, salvo 204). */
   response?: z.ZodType;
-  /** Possible errors besides 401 (which is added on its own, unless `public`). */
+  /** Erros possíveis além do 401 (que já entra sozinho, salvo `public`). */
   errors?: ErrorStatus[];
-  /** Open route (@Public()): does not document 401. */
+  /** Rota aberta (@Public()): não documenta 401. */
   public?: boolean;
 }
 
 /**
- * Standard documentation of a route (ADR-0019). Use it on EVERY route, instead of loose
- * @ApiOperation/@ApiOkResponse/@HttpCode:
+ * Documentação padrão de uma rota (ADR-0019). Use em TODA rota, no lugar de
+ * @ApiOperation/@ApiOkResponse/@HttpCode soltos:
  *
  *   @Post(':id/start')
  *   @ApiRoute({ summary: 'Child starts the task', status: 200, response: occurrenceResponseSchema, errors: [404, 409] })
  *
- * The given status also becomes the route's @HttpCode.
+ * O status informado também vira o @HttpCode da rota.
  */
 export function ApiRoute(options: ApiRouteOptions): MethodDecorator {
   const decorators: (MethodDecorator | ClassDecorator)[] = [

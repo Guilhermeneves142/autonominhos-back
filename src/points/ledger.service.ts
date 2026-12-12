@@ -7,7 +7,7 @@ export interface LedgerEntryInput {
   familyId: string;
   childId: string;
   reason: PointReason;
-  /** Occurrence, redemption or idempotency key: at most one entry per refId (R4). */
+  /** Ocorrência, troca ou chave de idempotência: no máximo um lançamento por refId (R4). */
   refId: string;
   actorKind: ActorKind;
   actorId: string | null;
@@ -15,19 +15,19 @@ export interface LedgerEntryInput {
 }
 
 /**
- * Points ledger (ADR-0006): the ONLY place that writes to `point_entries`.
- * Insert-only; the balance is always the sum (R1). Every write method receives
- * the caller's `tx`: the entry joins the same transaction as the action that produced it.
+ * Extrato de pontos (ADR-0006): o ÚNICO lugar que grava em `point_entries`.
+ * Só inserção; o saldo é sempre a soma (R1). Todos os métodos de escrita recebem
+ * o `tx` de quem chama: o lançamento entra na mesma transação da ação que o gerou.
  *
- * Used by: tasks (finishing with `auto` confirmation), approvals (approve),
- * points (redemptions and bonuses, module 3).
+ * Usado por: tarefas (concluir com confirmação `auto`), aprovações (aprovar),
+ * pontos (trocas e bônus, módulo 3).
  */
 @Injectable()
 export class LedgerService {
   /**
-   * Credits points. Idempotent: if an entry with this `refId` already exists, it does nothing
-   * and returns `created: false` (ON CONFLICT DO NOTHING: it does not abort the transaction).
-   * A credit of 0 points writes no row (the database CHECK forbids amount = 0).
+   * Credita pontos. Idempotente: se já existe lançamento com esse `refId`, não faz nada
+   * e devolve `created: false` (ON CONFLICT DO NOTHING: não aborta a transação).
+   * Crédito de 0 ponto não gera linha (o CHECK do banco proíbe amount = 0).
    */
   async credit(
     tx: Tx,
@@ -46,8 +46,8 @@ export class LedgerService {
   }
 
   /**
-   * Debits points (redemption, R2). Locks the child, checks the balance and writes, all in the `tx`.
-   * Idempotent by `refId`, like the credit. Balance lower than the amount = 422 INSUFFICIENT_BALANCE.
+   * Debita pontos (troca, R2). Trava a criança, confere o saldo e grava, tudo no `tx`.
+   * Idempotente pelo `refId` como o crédito. Saldo menor que o valor = 422 INSUFFICIENT_BALANCE.
    */
   async debit(
     tx: Tx,
@@ -76,7 +76,7 @@ export class LedgerService {
     return { created: true };
   }
 
-  /** Balance = sum of the ledger (R1). */
+  /** Saldo = soma do extrato (R1). */
   async balance(db: Db, familyId: string, childId: string): Promise<number> {
     const result = await db.pointEntry.aggregate({
       where: { familyId, childId },

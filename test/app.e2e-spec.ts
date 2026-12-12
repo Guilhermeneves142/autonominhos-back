@@ -2,8 +2,8 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { createTestApp } from './helpers.js';
 
-// The e2e tests need a running Postgres (DATABASE_URL in .env): pnpm db:up
-describe('API health (e2e)', () => {
+// Os testes e2e precisam de um Postgres de pé (DATABASE_URL no .env): pnpm db:up
+describe('Saúde da API (e2e)', () => {
   let app: INestApplication;
 
   beforeAll(async () => {
@@ -13,14 +13,14 @@ describe('API health (e2e)', () => {
     await app.close();
   });
 
-  it('GET /health answers without login, with the database up', () => {
+  it('GET /health responde sem login, com o banco no ar', () => {
     return request(app.getHttpServer())
       .get('/health')
       .expect(200)
       .expect({ status: 'ok', database: 'up' });
   });
 
-  it('closed routes answer 401 without a token', () => {
+  it('rotas fechadas respondem 401 sem token', () => {
     return request(app.getHttpServer()).get('/family').expect(401);
   });
 });

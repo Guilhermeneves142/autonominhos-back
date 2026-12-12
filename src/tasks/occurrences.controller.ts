@@ -30,8 +30,8 @@ import {
 const ACTION_ERRORS = [400, 404, 409, 422] as const;
 
 /**
- * Occurrences and agenda. Open to both roles: the child on their own device, or the
- * guardian on the shared device (ADR-0005). The service restricts the child to their own rows.
+ * Ocorrências e agenda. Abertas aos dois papéis: a criança no aparelho dela, ou o
+ * responsável no aparelho compartilhado (ADR-0005). O service restringe a criança às linhas dela.
  */
 @ApiTags('occurrences')
 @ApiBearerAuth()

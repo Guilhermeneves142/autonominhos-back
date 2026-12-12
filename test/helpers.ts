@@ -9,7 +9,7 @@ import { Clock } from '../src/common/time/clock.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 
 export interface TestAppOptions {
-  /** Fixed clock (FixedClock) for rules that depend on "today". */
+  /** Relógio fixo (FixedClock) para regras que dependem de "hoje". */
   clock?: Clock;
 }
 
@@ -17,7 +17,7 @@ export async function createTestApp(
   options: TestAppOptions = {},
 ): Promise<INestApplication> {
   let builder = Test.createTestingModule({ imports: [AppModule] })
-    // Low hash cost: the default takes ~0.3 s and 128 MiB per password.
+    // Custo baixo do hash: o padrão leva ~0,3 s e 128 MiB por senha.
     .overrideProvider(PasswordHasher)
     .useValue(new PasswordHasher({ logN: 10 }));
   if (options.clock)
@@ -39,7 +39,7 @@ export interface TestFamily {
 
 let counter = 0;
 
-/** Signs up a new family (unique e-mail) and returns tokens and ids. */
+/** Cadastra uma família nova (e-mail único) e devolve tokens e ids. */
 export async function signUpFamily(
   app: INestApplication,
   extra: { timezone?: string } = {},
@@ -55,7 +55,7 @@ export async function signUpFamily(
       ...extra,
     })
     .expect(201);
-  // Sign-up returns only the tokens; who the user is comes from GET /auth/me (as in the app).
+  // Cadastro devolve só os tokens; quem é o usuário vem de GET /auth/me (como no app).
   const me = await request(app.getHttpServer())
     .get('/auth/me')
     .set('Authorization', `Bearer ${res.body.accessToken}`)
@@ -69,7 +69,7 @@ export async function signUpFamily(
   };
 }
 
-/** Creates a child in the family and returns the id. */
+/** Cadastra uma criança na família e devolve o id. */
 export async function createChild(
   app: INestApplication,
   family: TestFamily,
@@ -84,8 +84,8 @@ export async function createChild(
 }
 
 /**
- * The child device's token, as pairing (module 1) will issue it:
- * writes an already confirmed pairing and calls AuthService.issueChildTokens.
+ * Token do aparelho da criança, como o pareamento (módulo 1) vai emitir:
+ * grava um pareamento já confirmado e chama AuthService.issueChildTokens.
  */
 export async function childSession(
   app: INestApplication,
@@ -112,7 +112,7 @@ export function bearer(accessToken: string) {
   return { Authorization: `Bearer ${accessToken}` };
 }
 
-/** Deletes the test families (the linked tables go away in cascade). */
+/** Apaga as famílias de teste (as tabelas ligadas caem em cascata). */
 export async function deleteFamilies(
   app: INestApplication,
   familyIds: string[],

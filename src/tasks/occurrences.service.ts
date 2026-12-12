@@ -37,16 +37,16 @@ import type {
   UpdateOccurrenceInput,
 } from './tasks.schemas.js';
 
-/** Actions the child (or the guardian, on the shared device) performs on an occurrence. */
+/** Ações que a criança (ou o responsável, no aparelho compartilhado) faz numa ocorrência. */
 export type ChildAction = Extract<
   TaskEvent,
   'start' | 'pause' | 'resume' | 'finish' | 'retry'
 >;
 
 /**
- * Occurrences: agenda (on-demand generation) and state machine (docs/05-dominio.md).
- * Approve and send back live in the approvals module, which uses `decideTransition` and the LedgerService
- * the same way `finish` does here.
+ * Ocorrências: agenda (geração sob demanda) e máquina de estados (docs/05-dominio.md).
+ * Aprovar e devolver ficam no módulo de aprovações, que usa `decideTransition` e o LedgerService
+ * do mesmo jeito que `finish` faz aqui.
  */
 @Injectable()
 export class OccurrencesService {
@@ -56,7 +56,7 @@ export class OccurrencesService {
     private readonly ledger: LedgerService,
   ) {}
 
-  /** A child's timeline over a range (default: today). */
+  /** Linha do tempo de uma criança num intervalo (padrão: hoje). */
   async agenda(
     user: AuthUser,
     childId: string,
@@ -112,7 +112,7 @@ export class OccurrencesService {
     return toOccurrenceResponse(row);
   }
 
-  /** Progress of the guided task and "I choose the order". Does not change the status. */
+  /** Progresso da Tarefa guiada e "Eu escolho a ordem". Não muda o estado. */
   async update(
     user: AuthUser,
     id: string,
@@ -131,7 +131,7 @@ export class OccurrencesService {
     }
     if (input.completedSteps)
       assertKnownSteps(input.completedSteps, current.template.steps);
-    // `status` in the where: if it changed in the meantime, nothing is written.
+    // `status` no where: se mudou no meio do caminho, nada é gravado.
     const result = await this.prisma.taskOccurrence.updateMany({
       where: { id, familyId: user.familyId, status: current.status },
       data: input,
@@ -145,9 +145,9 @@ export class OccurrencesService {
   }
 
   /**
-   * Applies a child's action. Idempotent: repeating an action that already happened answers 200
-   * with no effect; a transition that does not exist = 409 INVALID_TRANSITION.
-   * Finishing an `auto` task completes it right away and credits the points (only once, R4).
+   * Aplica uma ação da criança. Idempotente: repetir a ação que já aconteceu responde 200
+   * sem efeito; transição que não existe = 409 INVALID_TRANSITION.
+   * Terminar uma tarefa `auto` conclui na hora e credita os pontos (uma vez só, R4).
    */
   async act(
     user: AuthUser,
@@ -202,7 +202,7 @@ export class OccurrencesService {
           );
         }
         if (occurrence.template.choiceGroupId) {
-          // Locks the child: two options of the block started at the same time do not both pass.
+          // Trava a criança: duas opções do bloco iniciadas ao mesmo tempo não passam as duas.
           await lockChild(tx, occurrence.familyId, occurrence.childId);
           await this.assertNoOtherChoice(
             tx,
@@ -240,7 +240,7 @@ export class OccurrencesService {
         );
 
       if (decision.to === 'completed') {
-        // R4: refId = occurrence. Points only enter when it reaches "completed".
+        // R4: refId = ocorrência. Os pontos só entram ao chegar em "concluída".
         await this.ledger.credit(tx, {
           familyId: occurrence.familyId,
           childId: occurrence.childId,
@@ -255,10 +255,10 @@ export class OccurrencesService {
   }
 
   /**
-   * Ensures the range's occurrences and closes the days that already ended (ADR-0020):
-   * - creates the missing ones (the unique (template, child, day) ignores those that exist);
-   * - a `scheduled` from a day before today becomes `missed` (end_day; no points, R10 does not punish).
-   * Any agenda read may call it (so may the approvals module and the daily summary).
+   * Garante as ocorrências do intervalo e fecha os dias que já acabaram (ADR-0020):
+   * - cria as que faltam (a unique (template, criança, dia) ignora as que existem);
+   * - `scheduled` de dia anterior a hoje vira `missed` (end_day; sem pontos, R10 não pune).
+   * Pode ser chamado por qualquer leitura de agenda (o módulo de aprovações e o resumo diário também).
    */
   async sync(
     familyId: string,
@@ -316,7 +316,7 @@ export class OccurrencesService {
     });
   }
 
-  /** R6: in the "Eu escolho" block, only one option leaves "scheduled" per day. */
+  /** R6: no bloco "Eu escolho", só uma opção sai de "agendada" por dia. */
   private async assertNoOtherChoice(
     tx: Tx,
     familyId: string,

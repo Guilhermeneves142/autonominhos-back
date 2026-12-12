@@ -13,18 +13,18 @@ import type { AuthUser, Role } from './auth.types.js';
 const ROLES_KEY = 'autonominhos:roles';
 
 /**
- * Roles accepted by the route (or controller). Without the decorator, only `guardian`:
- * a child only reaches what is opened on purpose.
+ * Papéis aceitos pela rota (ou pelo controller). Sem o decorator, só `guardian`:
+ * a criança só alcança o que for liberado de propósito.
  *
- *   @Roles('guardian', 'child')   // both
- *   @Roles('child')               // only the child's device
+ *   @Roles('guardian', 'child')   // os dois
+ *   @Roles('child')                  // só o aparelho da criança
  */
 export const Roles = (...roles: Role[]) => SetMetadata(ROLES_KEY, roles);
 
 /**
- * Checks the role after authentication. It is an interceptor (not a guard) on
- * purpose: interceptors run after ALL guards, so the user is already
- * resolved whatever the module order. @Public() routes pass.
+ * Confere o papel depois da autenticação. É um interceptor (e não um guard) de
+ * propósito: interceptores rodam depois de TODOS os guards, então o usuário já
+ * está resolvido, qualquer que seja a ordem dos módulos. Rota @Public() passa.
  */
 @Injectable()
 export class RolesInterceptor implements NestInterceptor {

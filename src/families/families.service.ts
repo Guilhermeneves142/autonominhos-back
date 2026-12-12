@@ -16,8 +16,8 @@ import {
 } from './families.responses.js';
 
 /**
- * Golden rule (CLAUDE.md): every access filters by `familyId` inside the `where`.
- * A record from another family answers 404, as if it did not exist.
+ * Regra de ouro (CLAUDE.md): todo acesso filtra por `familyId` dentro do `where`.
+ * Registro de outra família responde 404, como se não existisse.
  */
 @Injectable()
 export class FamiliesService {

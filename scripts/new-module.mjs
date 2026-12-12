@@ -1,13 +1,13 @@
 #!/usr/bin/env node
-// Creates a module from templates/module/ and registers it in the AppModule.
+// Cria um módulo a partir de templates/module/ e registra no AppModule.
 //
 //   pnpm new:module experiences --resource Experience --model Experience
 //
-//   <name>      route and folder: English, plural, kebab-case ("experiences", "school-events")
-//   --resource  the resource name, singular, PascalCase ("Experience"): types and schemas
-//   --model     Prisma model, PascalCase ("Experience")
+//   <name>      rota e pasta: inglês, plural, kebab-case ("experiences", "school-events")
+//   --resource nome do recurso no singular, PascalCase, inglês ("Experience"): tipos e schemas
+//   --model    model do Prisma, PascalCase ("Experience")
 //
-// Afterwards: search for `TODO(module)` in the generated files and follow docs/checklist-modulo.md.
+// Depois: procure `TODO(module)` nos arquivos gerados e siga docs/checklist-modulo.md.
 import {
   existsSync,
   mkdirSync,
@@ -77,7 +77,7 @@ for (const file of readdirSync('templates/module').filter((f) =>
   created.push(path);
 }
 
-// Registers it in the AppModule, before the HealthModule.
+// Registra no AppModule, antes do HealthModule.
 const appModulePath = 'src/app.module.ts';
 let appModule = readFileSync(appModulePath, 'utf8');
 appModule = appModule.replace(

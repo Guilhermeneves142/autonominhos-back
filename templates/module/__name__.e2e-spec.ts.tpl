@@ -2,7 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { bearer, createTestApp, deleteFamilies, signUpFamily, type TestFamily } from './helpers.js';
 
-// e2e: what the client sees (status, body). Isolation between families is MANDATORY.
+// e2e: o que o cliente vê (status, corpo). Isolamento entre famílias é OBRIGATÓRIO.
 describe('__Nome__ (e2e)', () => {
   let app: INestApplication;
   let a: TestFamily;
@@ -15,7 +15,7 @@ describe('__Nome__ (e2e)', () => {
     app = await createTestApp();
     a = await signUpFamily(app);
     b = await signUpFamily(app);
-    // TODO(module): valid body.
+    // TODO(modulo): corpo válido.
     const res = await http().post('/__name__').set(bearer(a.accessToken)).send({ title: 'Example' }).expect(201);
     id = res.body.id;
   });

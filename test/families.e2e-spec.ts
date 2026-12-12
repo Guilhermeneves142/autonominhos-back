@@ -8,7 +8,7 @@ import {
   type TestFamily,
 } from './helpers.js';
 
-describe('Families and children (e2e)', () => {
+describe('Famílias e crianças (e2e)', () => {
   let app: INestApplication;
   let a: TestFamily;
   let b: TestFamily;
@@ -35,7 +35,7 @@ describe('Families and children (e2e)', () => {
     await app.close();
   });
 
-  it("creates the child in the signed-in user's family", async () => {
+  it('cria a criança na família do usuário logado', async () => {
     const res = await http().get(`/children/${childId}`).set(as(a)).expect(200);
     expect(res.body).toMatchObject({
       name: 'Lia',
@@ -44,7 +44,7 @@ describe('Families and children (e2e)', () => {
     });
   });
 
-  it('GET /family brings guardians and children', async () => {
+  it('GET /family traz responsáveis e crianças', async () => {
     const res = await http().get('/family').set(as(a)).expect(200);
     expect(res.body.id).toBe(a.familyId);
     expect(res.body.guardians).toHaveLength(1);
@@ -52,7 +52,7 @@ describe('Families and children (e2e)', () => {
     expect(res.body.guardians[0].passwordHash).toBeUndefined();
   });
 
-  it('validates the body (invalid color = 400)', async () => {
+  it('valida o corpo (cor inválida = 400)', async () => {
     await http()
       .post('/children')
       .set(as(a))
@@ -62,7 +62,7 @@ describe('Families and children (e2e)', () => {
     await http().get('/children/not-a-uuid').set(as(a)).expect(400);
   });
 
-  it('updates only the fields sent', async () => {
+  it('atualiza só os campos enviados', async () => {
     const res = await http()
       .patch(`/children/${childId}`)
       .set(as(a))
@@ -71,17 +71,17 @@ describe('Families and children (e2e)', () => {
     expect(res.body).toMatchObject({ name: 'Lia', grade: '4º ano' });
   });
 
-  describe('isolation between families', () => {
-    it("the other family's list does not show the child", async () => {
+  describe('isolamento entre famílias', () => {
+    it('a lista da outra família não mostra a criança', async () => {
       const res = await http().get('/children').set(as(b)).expect(200);
       expect(res.body).toEqual({ items: [] });
     });
 
-    it('reading a child from another family is 404', async () => {
+    it('ler criança de outra família é 404', async () => {
       await http().get(`/children/${childId}`).set(as(b)).expect(404);
     });
 
-    it('changing a child from another family is 404 and changes nothing', async () => {
+    it('alterar criança de outra família é 404 e não muda nada', async () => {
       await http()
         .patch(`/children/${childId}`)
         .set(as(b))
@@ -94,13 +94,13 @@ describe('Families and children (e2e)', () => {
       expect(res.body.name).toBe('Lia');
     });
 
-    it('deleting a child from another family is 404 and they are still there', async () => {
+    it('apagar criança de outra família é 404 e ela continua lá', async () => {
       await http().delete(`/children/${childId}`).set(as(b)).expect(404);
       await http().get(`/children/${childId}`).set(as(a)).expect(200);
     });
   });
 
-  it("deletes one's own child", async () => {
+  it('apaga a própria criança', async () => {
     await http().delete(`/children/${childId}`).set(as(a)).expect(204);
     await http().get(`/children/${childId}`).set(as(a)).expect(404);
   });

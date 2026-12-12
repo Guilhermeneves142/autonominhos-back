@@ -15,8 +15,8 @@ import {
 } from './preferences.schemas.js';
 
 /**
- * Accessibility preferences (A01–A05): the family sets them per child, and each guardian sets their own.
- * A child only reads their own; a record from another family answers 404.
+ * Preferências de acessibilidade (A01–A05): a família define por criança e cada responsável define as suas.
+ * A criança só lê as próprias; registro de outra família responde 404.
  */
 @Injectable()
 export class PreferencesService {

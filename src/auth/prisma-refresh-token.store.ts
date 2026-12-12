@@ -7,7 +7,7 @@ import {
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
-/** Keeps refresh tokens in Postgres, so they survive restarts and more than one instance. */
+/** Guarda os refresh tokens no Postgres, para sobreviver a reinício e a mais de uma instância. */
 @Injectable()
 export class PrismaRefreshTokenStore implements RefreshTokenStore {
   constructor(
@@ -47,7 +47,7 @@ export class PrismaRefreshTokenStore implements RefreshTokenStore {
           Prisma.JsonNull,
       },
     });
-    // Keeps the table small: removes families past their absolute deadline.
+    // Mantém a tabela pequena: some com famílias que já passaram do prazo absoluto.
     const expired = { familyExpiresAt: { lt: record.createdAt } };
     const old = await this.prisma.refreshToken.findMany({
       where: expired,
@@ -68,7 +68,7 @@ export class PrismaRefreshTokenStore implements RefreshTokenStore {
     }
   }
 
-  /** One conditional write: of several simultaneous calls, only one wins. */
+  /** Uma escrita condicional: de várias chamadas simultâneas, só uma ganha. */
   async markRefreshTokenUsed(id: string, at: Date): Promise<boolean> {
     const result = await this.prisma.refreshToken.updateMany({
       where: { id, usedAt: null },

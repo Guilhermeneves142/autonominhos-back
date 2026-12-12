@@ -11,7 +11,7 @@ import {
   type TestFamily,
 } from './helpers.js';
 
-describe('Accessibility preferences (e2e)', () => {
+describe('Preferências de acessibilidade (e2e)', () => {
   let app: INestApplication;
   let a: TestFamily;
   let b: TestFamily;
@@ -32,7 +32,7 @@ describe('Accessibility preferences (e2e)', () => {
     await app.close();
   });
 
-  it('a new child starts with the default preferences', async () => {
+  it('criança nova começa com as preferências padrão', async () => {
     const res = await http()
       .get(`/children/${lia}/preferences`)
       .set(bearer(a.accessToken))
@@ -49,7 +49,7 @@ describe('Accessibility preferences (e2e)', () => {
     });
   });
 
-  it('PATCH changes only the fields sent', async () => {
+  it('PATCH altera só os campos enviados', async () => {
     const res = await http()
       .patch(`/children/${lia}/preferences`)
       .set(bearer(a.accessToken))
@@ -69,7 +69,7 @@ describe('Accessibility preferences (e2e)', () => {
     expect(again.body.fontLevel).toBe(4);
   });
 
-  it('does not change the other child', async () => {
+  it('não altera a outra criança', async () => {
     const res = await http()
       .get(`/children/${theo}/preferences`)
       .set(bearer(a.accessToken))
@@ -77,7 +77,7 @@ describe('Accessibility preferences (e2e)', () => {
     expect(res.body.fontLevel).toBe(2);
   });
 
-  it('validates the values (400)', async () => {
+  it('valida os valores (400)', async () => {
     const auth = bearer(a.accessToken);
     const url = `/children/${lia}/preferences`;
     await http().patch(url).set(auth).send({ fontLevel: 9 }).expect(400);
@@ -85,7 +85,7 @@ describe('Accessibility preferences (e2e)', () => {
     await http().patch(url).set(auth).send({}).expect(400);
   });
 
-  it('the history records who changed it', async () => {
+  it('o histórico registra quem alterou', async () => {
     const entries = await app.get(PrismaService).auditEntry.findMany({
       where: { familyId: a.familyId, action: 'preferences.updated' },
     });
@@ -93,7 +93,7 @@ describe('Accessibility preferences (e2e)', () => {
     expect(entries[0].summary).toBe('Alterou as preferências de Lia');
   });
 
-  it('the child reads their own preferences but cannot change them', async () => {
+  it('a criança lê as próprias preferências mas não as altera', async () => {
     const session = await childSession(app, a.familyId, lia);
     const asLia = bearer(session.accessToken);
     const res = await http()
@@ -110,7 +110,7 @@ describe('Accessibility preferences (e2e)', () => {
     await http().get('/me/preferences').set(asLia).expect(403);
   });
 
-  it('another family sees 404 and nothing changes', async () => {
+  it('outra família recebe 404 e nada muda', async () => {
     const asB = bearer(b.accessToken);
     await http().get(`/children/${lia}/preferences`).set(asB).expect(404);
     await http()
@@ -125,7 +125,7 @@ describe('Accessibility preferences (e2e)', () => {
     expect(res.body.fontLevel).toBe(4);
   });
 
-  it('the guardian reads and changes their own preferences', async () => {
+  it('o responsável lê e altera as próprias preferências', async () => {
     const auth = bearer(a.accessToken);
     const before = await http().get('/me/preferences').set(auth).expect(200);
     expect(before.body.theme).toBe('light');
@@ -142,7 +142,7 @@ describe('Accessibility preferences (e2e)', () => {
     expect(other.body.theme).toBe('light');
   });
 
-  it('requires sign-in', async () => {
+  it('exige login', async () => {
     await http().get(`/children/${lia}/preferences`).expect(401);
   });
 });

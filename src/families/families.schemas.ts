@@ -8,7 +8,7 @@ import {
 export const createChildSchema = z
   .object({
     name: z.string().trim().min(1, 'Informe o nome').max(60),
-    /** Fixed limits (not "current year") so openapi.json does not change every year. */
+    /** Limites fixos (e não "ano atual") para o openapi.json não mudar a cada ano. */
     birthYear: z
       .number()
       .int()
@@ -18,11 +18,11 @@ export const createChildSchema = z
         (year) => year <= new Date().getFullYear(),
         'O ano de nascimento não pode estar no futuro',
       ),
-    /** School grade, free text ("3º ano"). */
+    /** Série escolar, texto livre ("3º ano"). */
     grade: z.string().trim().min(1).max(40),
-    /** Name of the avatar's Lucide icon (IconName in the front end). */
+    /** Nome do ícone Lucide do avatar (IconName no front). */
     avatar: iconSchema,
-    /** Identification color, one of the childColors in @app/tokens. */
+    /** Cor de identificação, um dos childColors de @app/tokens. */
     color: z
       .string()
       .regex(/^#[0-9a-fA-F]{6}$/, 'Use uma cor no formato #rrggbb'),
@@ -38,7 +38,7 @@ export type UpdateChildInput = z.infer<typeof updateChildSchema>;
 export const updateFamilySchema = atLeastOneField(
   z.object({
     name: z.string().trim().min(1, 'Informe o nome da família').max(80),
-    /** IANA time zone: defines "today" for tasks. */
+    /** Fuso IANA: define "hoje" nas tarefas. */
     timezone: timezoneSchema,
   }),
 ).meta({ id: 'UpdateFamily' });

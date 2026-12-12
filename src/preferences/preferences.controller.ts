@@ -32,7 +32,7 @@ export class PreferencesController {
     return this.preferences.getForChild(user, childId);
   }
 
-  /** No @Roles: guardians only; the child does not change their own settings. */
+  /** Sem @Roles: só responsável; a criança não muda as próprias configurações. */
   @Patch('children/:childId/preferences')
   @ApiRoute({
     summary: "Changes a child's accessibility preferences",

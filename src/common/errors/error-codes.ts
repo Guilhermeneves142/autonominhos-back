@@ -1,24 +1,24 @@
 /**
- * API error codes: a CLOSED list, published as an enum in OpenAPI (the front end does a typed `switch`).
- * Need a new code? Add it here (with a comment) in the same PR as the module.
+ * Códigos de erro da API: lista FECHADA, publicada como enum no OpenAPI (o front faz `switch` tipado).
+ * Precisa de um código novo? Acrescente aqui (com comentário) no mesmo PR do módulo.
  */
 export const ERROR_CODES = [
-  // ----- generic (the filter uses them when nobody picked another) -----
-  /** 400: body, query or parameter outside the schema. `details` lists the fields. */
+  // ----- genéricos (o filtro usa quando ninguém escolheu outro) -----
+  /** 400: corpo, query ou parâmetro fora do schema. `details` lista os campos. */
   'VALIDATION',
-  /** 401: no token, expired or invalid token. */
+  /** 401: sem token, token vencido ou inválido. */
   'UNAUTHENTICATED',
-  /** 403: logged in, but the role does not allow it (e.g. a child token on a guardian route). */
+  /** 403: logado, mas o papel não permite (ex.: token de criança em rota de responsável). */
   'FORBIDDEN',
-  /** 404: does not exist, or belongs to another family (the API does not tell them apart). */
+  /** 404: não existe, ou é de outra família (a API não diferencia). */
   'NOT_FOUND',
-  /** 409: conflict with the current state. */
+  /** 409: conflito com o estado atual. */
   'CONFLICT',
-  /** 409: uniqueness violation (P2002). */
+  /** 409: violação de unicidade (P2002). */
   'ALREADY_EXISTS',
-  /** 422: an id in the body does not exist in this family (P2003 or a service check). */
+  /** 422: um id do corpo não existe nesta família (P2003 ou checagem do service). */
   'INVALID_REFERENCE',
-  /** 422: business rule with valid input. Prefer a specific code below. */
+  /** 422: regra de negócio com entrada válida. Prefira um código específico abaixo. */
   'BUSINESS_RULE',
   /** 413 */
   'PAYLOAD_TOO_LARGE',
@@ -30,19 +30,19 @@ export const ERROR_CODES = [
   'SERVICE_UNAVAILABLE',
 
   // ----- auth -----
-  /** 401: wrong e-mail or password (same answer for both cases). */
+  /** 401: e-mail ou senha errados (resposta igual para os dois casos). */
   'INVALID_CREDENTIALS',
 
-  // ----- tasks -----
-  /** 409: the occurrence does not accept this action in its current state (state machine). */
+  // ----- tarefas -----
+  /** 409: a ocorrência não aceita essa ação no estado atual (máquina de estados). */
   'INVALID_TRANSITION',
-  /** 422: another option was already chosen in the "Eu escolho" block today (R6). */
+  /** 422: já existe outra opção escolhida no bloco "Eu escolho" neste dia (R6). */
   'CHOICE_ALREADY_MADE',
-  /** 422: child action outside the day (an occurrence from a day other than today). */
+  /** 422: ação de criança fora do dia (ocorrência de outro dia que não hoje). */
   'NOT_TODAY',
 
-  // ----- points (the module 3 dev fills this in) -----
-  /** 422: balance lower than the cost (R2). */
+  // ----- pontos (o dev do módulo 3 completa) -----
+  /** 422: saldo menor que o custo (R2). */
   'INSUFFICIENT_BALANCE',
 ] as const;
 

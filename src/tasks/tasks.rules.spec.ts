@@ -5,8 +5,8 @@ import {
   TRANSITIONS,
 } from './tasks.rules.js';
 
-describe('occurrence state machine', () => {
-  it('is the same table as @app/domain (docs/05-dominio.md)', () => {
+describe('máquina de estados da ocorrência', () => {
+  it('é a mesma tabela do @app/domain (docs/05-dominio.md)', () => {
     expect(TRANSITIONS).toEqual({
       scheduled: { start: 'in_progress', end_day: 'missed' },
       in_progress: { pause: 'paused', finish: 'submitted' },
@@ -18,13 +18,13 @@ describe('occurrence state machine', () => {
     });
   });
 
-  it('finish depends on the confirmation level', () => {
+  it('terminar depende do nível de confirmação', () => {
     expect(nextStatus('in_progress', 'finish', 'auto')).toBe('completed');
     expect(nextStatus('in_progress', 'finish', 'photo')).toBe('submitted');
     expect(nextStatus('in_progress', 'finish', 'guardian')).toBe('submitted');
   });
 
-  it('applies a valid transition', () => {
+  it('aplica a transição válida', () => {
     expect(decideTransition('scheduled', 'start', 'auto')).toEqual({
       kind: 'apply',
       from: 'scheduled',
@@ -32,7 +32,7 @@ describe('occurrence state machine', () => {
     });
   });
 
-  it('repeating the action is idempotent (double tap)', () => {
+  it('repetir a ação é idempotente (duplo toque)', () => {
     expect(decideTransition('in_progress', 'start', 'auto')).toEqual({
       kind: 'noop',
     });
@@ -47,7 +47,7 @@ describe('occurrence state machine', () => {
     });
   });
 
-  it('everything else is invalid', () => {
+  it('o resto é inválido', () => {
     expect(decideTransition('scheduled', 'finish', 'auto')).toEqual({
       kind: 'invalid',
     });
@@ -60,7 +60,7 @@ describe('occurrence state machine', () => {
   });
 });
 
-describe('on-demand occurrences', () => {
+describe('ocorrências sob demanda', () => {
   const template = {
     id: 't1',
     weekdays: [1, 3],
@@ -68,8 +68,8 @@ describe('on-demand occurrences', () => {
     childIds: ['c1', 'c2'],
   };
 
-  it("generates only on the template's weekdays, for each child", () => {
-    // 07/12/2026 is a Monday; 09/12 is a Wednesday.
+  it('gera só nos dias da semana do modelo, para cada criança', () => {
+    // 07/12/2026 é segunda; 09/12 é quarta.
     const planned = planOccurrences([template], '2026-12-07', '2026-12-13');
     expect(planned).toEqual([
       { templateId: 't1', childId: 'c1', date: '2026-12-09' },
@@ -77,7 +77,7 @@ describe('on-demand occurrences', () => {
     ]);
   });
 
-  it('does not generate before the day the template was created', () => {
+  it('não gera antes do dia em que o modelo foi criado', () => {
     expect(planOccurrences([template], '2026-12-07', '2026-12-07')).toEqual([]);
   });
 });

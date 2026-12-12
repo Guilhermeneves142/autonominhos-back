@@ -36,7 +36,7 @@ function taskBody(childIds: string[], extra: Record<string, unknown> = {}) {
   };
 }
 
-describe('Tasks and occurrences (e2e)', () => {
+describe('Tarefas e ocorrências (e2e)', () => {
   const clock = new FixedClock(WEDNESDAY_NOON);
   let app: INestApplication;
   let a: TestFamily;
@@ -93,8 +93,8 @@ describe('Tasks and occurrences (e2e)', () => {
     await app.close();
   });
 
-  describe('templates', () => {
-    it('creates and returns in the @app/domain format', async () => {
+  describe('modelos', () => {
+    it('cria e devolve no formato do @app/domain', async () => {
       const res = await http()
         .post('/tasks')
         .set(as(a))
@@ -113,7 +113,7 @@ describe('Tasks and occurrences (e2e)', () => {
       });
     });
 
-    it('validates the body (400) and the references (422)', async () => {
+    it('valida o corpo (400) e as referências (422)', async () => {
       await http()
         .post('/tasks')
         .set(as(a))
@@ -141,7 +141,7 @@ describe('Tasks and occurrences (e2e)', () => {
       expect(skill.body.code).toBe('INVALID_REFERENCE');
     });
 
-    it('lists filtered by child', async () => {
+    it('lista com filtro por criança', async () => {
       const onlyTheo = await createTask({ title: 'Lição de casa' }, [theo]);
       const res = await http()
         .get(`/tasks?childId=${lia}`)
@@ -153,8 +153,8 @@ describe('Tasks and occurrences (e2e)', () => {
     });
   });
 
-  describe('occurrences and state machine', () => {
-    it("today's agenda brings the occurrence with the task summary", async () => {
+  describe('ocorrências e máquina de estados', () => {
+    it('a agenda de hoje traz a ocorrência com o resumo da tarefa', async () => {
       const taskId = await createTask();
       const occurrence = await todayOccurrence(lia, taskId);
       expect(occurrence).toMatchObject({
@@ -165,7 +165,7 @@ describe('Tasks and occurrences (e2e)', () => {
       });
     });
 
-    it("the week only has the template's days", async () => {
+    it('a semana só tem os dias do modelo', async () => {
       const taskId = await createTask({ weekdays: [3, 5] });
       const res = await http()
         .get(`/children/${lia}/agenda?from=2026-12-07&to=2026-12-13`)
@@ -174,11 +174,11 @@ describe('Tasks and occurrences (e2e)', () => {
       const dates = res.body.items
         .filter((o: { templateId: string }) => o.templateId === taskId)
         .map((o: { date: string }) => o.date);
-      // Wednesday (09) and Friday (11); not Monday or Tuesday, because the template was born on Wednesday.
+      // quarta (09) e sexta (11); não segunda nem terça, porque o modelo nasceu na quarta.
       expect(dates).toEqual(['2026-12-09', '2026-12-11']);
     });
 
-    it('auto: start → finish completes and credits only once, even when repeated', async () => {
+    it('auto: iniciar → terminar conclui e credita uma vez só, mesmo repetindo', async () => {
       const taskId = await createTask({
         points: 15,
         title: 'Escovar os dentes',
@@ -214,7 +214,7 @@ describe('Tasks and occurrences (e2e)', () => {
       expect(await balance(lia)).toBe(before + 15);
     });
 
-    it('photo: finish sends to the queue and credits nothing', async () => {
+    it('foto: terminar envia para a fila e não credita', async () => {
       const taskId = await createTask({
         confirmationLevel: 'photo',
         title: 'Regar as plantas',
@@ -235,7 +235,7 @@ describe('Tasks and occurrences (e2e)', () => {
       expect(await balance(lia)).toBe(before);
     });
 
-    it('invalid transition = 409 with a gentle message', async () => {
+    it('transição inválida = 409 com mensagem gentil', async () => {
       const taskId = await createTask({ title: 'Ler um livrinho' });
       const { id } = await todayOccurrence(lia, taskId);
       const res = await http()
@@ -249,7 +249,7 @@ describe('Tasks and occurrences (e2e)', () => {
       });
     });
 
-    it('pause, resume and mark steps', async () => {
+    it('pausar, retomar e marcar etapas', async () => {
       const taskId = await createTask({ title: 'Arrumar a mochila' });
       const occurrence = await todayOccurrence(lia, taskId);
       const [s1] = occurrence.task.steps;
@@ -279,7 +279,7 @@ describe('Tasks and occurrences (e2e)', () => {
       expect(resumed.body.status).toBe('in_progress');
     });
 
-    it('when the day ends, what did not start becomes missed (no points) and cannot be started', async () => {
+    it('quando o dia acaba, o que não começou vira missed (sem pontos) e não dá para iniciar', async () => {
       const taskId = await createTask({ title: 'Guardar os brinquedos' });
       const { id } = await todayOccurrence(lia, taskId);
       clock.set(THURSDAY_NOON);
@@ -293,7 +293,7 @@ describe('Tasks and occurrences (e2e)', () => {
       await http().post(`/occurrences/${id}/start`).set(as(a)).expect(409);
     });
 
-    it("tomorrow's task cannot be started (422 NOT_TODAY)", async () => {
+    it('tarefa de amanhã não pode ser iniciada (422 NOT_TODAY)', async () => {
       const taskId = await createTask({ title: 'Colocar a roupa no cesto' });
       const res = await http()
         .get(`/children/${lia}/agenda?from=2026-12-10`)
@@ -309,7 +309,7 @@ describe('Tasks and occurrences (e2e)', () => {
       expect(started.body.code).toBe('NOT_TODAY');
     });
 
-    it('range longer than 31 days = 400', async () => {
+    it('intervalo maior que 31 dias = 400', async () => {
       await http()
         .get(`/children/${lia}/agenda?from=2026-12-01&to=2027-01-15`)
         .set(as(a))
@@ -318,7 +318,7 @@ describe('Tasks and occurrences (e2e)', () => {
   });
 
   describe('Eu escolho (R6)', () => {
-    it('only one option of the block leaves "scheduled" per day', async () => {
+    it('só uma opção do bloco sai de "scheduled" por dia', async () => {
       const group = await http()
         .post('/choice-groups')
         .set(as(a))
@@ -337,7 +337,7 @@ describe('Tasks and occurrences (e2e)', () => {
         time: '16:00',
       });
       const groups = await http().get('/choice-groups').set(as(a)).expect(200);
-      // The order is not part of the contract (ids created in the same millisecond tie).
+      // A ordem não faz parte do contrato (ids criados no mesmo milissegundo empatam).
       expect(
         [...groups.body.items[0].templateIds].sort((x, y) =>
           x.localeCompare(y),
@@ -358,8 +358,8 @@ describe('Tasks and occurrences (e2e)', () => {
     });
   });
 
-  describe('changing and archiving the template', () => {
-    it('changing the days redoes the not-yet-started occurrences from today on', async () => {
+  describe('alterar e arquivar o modelo', () => {
+    it('mudar os dias refaz as ocorrências não começadas de hoje em diante', async () => {
       const taskId = await createTask({ title: 'Alimentar o pet' });
       expect(await todayOccurrence(lia, taskId)).toBeDefined();
       await http()
@@ -370,7 +370,7 @@ describe('Tasks and occurrences (e2e)', () => {
       expect(await todayOccurrence(lia, taskId)).toBeUndefined();
     });
 
-    it('archiving removes it from the list and the agenda, but keeps what already started', async () => {
+    it('arquivar tira da lista e da agenda, mas mantém o que já começou', async () => {
       const taskId = await createTask({ title: 'Lavar a louça' });
       const started = await todayOccurrence(lia, taskId);
       await http()
@@ -400,8 +400,8 @@ describe('Tasks and occurrences (e2e)', () => {
     });
   });
 
-  describe('child device', () => {
-    it('the child sees their own agenda and does the task', async () => {
+  describe('aparelho da criança', () => {
+    it('a criança vê a própria agenda e faz a tarefa', async () => {
       const taskId = await createTask({
         title: 'Tomar café da manhã',
         points: 5,
@@ -431,7 +431,7 @@ describe('Tasks and occurrences (e2e)', () => {
       });
     });
 
-    it("the child neither sees nor touches a sibling's tasks (404) or the CRUD (403)", async () => {
+    it('a criança não vê nem mexe nas tarefas de um irmão (404) nem no CRUD (403)', async () => {
       const taskId = await createTask({ title: 'Projeto do curso' }, [theo]);
       const theoOccurrence = await todayOccurrence(theo, taskId);
       const session = await childSession(app, a.familyId, lia);
@@ -454,7 +454,7 @@ describe('Tasks and occurrences (e2e)', () => {
     });
   });
 
-  describe('isolation between families', () => {
+  describe('isolamento entre famílias', () => {
     let taskId: string;
     let occurrenceId: string;
 
@@ -464,12 +464,12 @@ describe('Tasks and occurrences (e2e)', () => {
       occurrenceId = (await todayOccurrence(lia, taskId)).id;
     });
 
-    it("the other family's list shows nothing from A", async () => {
+    it('a lista da outra família não mostra nada da A', async () => {
       const res = await http().get('/tasks').set(as(b)).expect(200);
       expect(res.body.items).toEqual([]);
     });
 
-    it('reading, changing and archiving a task from another family = 404', async () => {
+    it('ler, alterar e arquivar tarefa de outra família = 404', async () => {
       await http().get(`/tasks/${taskId}`).set(as(b)).expect(404);
       await http()
         .patch(`/tasks/${taskId}`)
@@ -484,7 +484,7 @@ describe('Tasks and occurrences (e2e)', () => {
       });
     });
 
-    it("another family's agenda and occurrences = 404 and nothing changes", async () => {
+    it('agenda e ocorrências de outra família = 404 e nada muda', async () => {
       await http().get(`/children/${lia}/agenda`).set(as(b)).expect(404);
       await http().get(`/occurrences/${occurrenceId}`).set(as(b)).expect(404);
       await http()
@@ -503,7 +503,7 @@ describe('Tasks and occurrences (e2e)', () => {
       expect(res.body.status).toBe('scheduled');
     });
 
-    it('a choice block from another family = 404 / 422', async () => {
+    it('bloco de escolha de outra família = 404 / 422', async () => {
       const group = await http()
         .post('/choice-groups')
         .set(as(a))

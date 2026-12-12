@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { instantSchema, uuidSchema } from '../common/http/schemas.js';
 import { listSchema } from '../common/http/pagination.js';
 
-/** Database fields the response uses: the service selects exactly this. */
+/** Campos de banco que a resposta usa: o service seleciona exatamente isto. */
 export const childSelect = {
   id: true,
   name: true,

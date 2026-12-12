@@ -3,7 +3,7 @@ import type { Db } from '../db/tx.js';
 import type { Clock } from './clock.js';
 import { todayIn, type CivilDate } from './civil-date.js';
 
-/** "Today" in the family's time zone (civil day rule, ADR-0019). */
+/** "Hoje" no fuso da família (regra de dia civil, ADR-0019). */
 export async function familyToday(
   db: Db,
   clock: Clock,

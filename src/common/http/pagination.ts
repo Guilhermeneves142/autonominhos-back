@@ -2,9 +2,9 @@ import { z } from 'zod';
 import { uuidSchema } from './schemas.js';
 
 /**
- * Cursor pagination (ADR-0019). The cursor is the id of the page's last item:
- * ids are uuid v7, which grow over time, so `id < cursor` with `ORDER BY id DESC`
- * means "older than this one". No COUNT(*), and inserts do not shift pages.
+ * Paginação por cursor (ADR-0019). O cursor é o id do último item da página:
+ * ids são uuid v7, que crescem com o tempo, então `id < cursor` com `ORDER BY id DESC`
+ * é "mais antigos que este". Sem COUNT(*), e inserções não deslocam páginas.
  *
  *   @Get() list(@Query({ schema: pageQuerySchema }) page: PageQuery) {...}
  *
@@ -32,7 +32,7 @@ export interface Page<T> {
   nextCursor: string | null;
 }
 
-/** Receives `limit + 1` rows: the extra one says whether there is a next page. */
+/** Recebe `limit + 1` linhas: a sobra diz se há próxima página. */
 export function toPage<R extends { id: string }, T>(
   rows: R[],
   limit: number,
@@ -46,14 +46,14 @@ export function toPage<R extends { id: string }, T>(
   };
 }
 
-/** Paginated response: `{ items, nextCursor }`. `id` becomes the component name in OpenAPI. */
+/** Resposta paginada: `{ items, nextCursor }`. `id` vira o nome do componente no OpenAPI. */
 export function pageSchema<T extends z.ZodType>(item: T, id: string) {
   return z
     .object({ items: z.array(item), nextCursor: uuidSchema.nullable() })
     .meta({ id });
 }
 
-/** Unpaginated list (bounded by nature: children, skills): `{ items }`. */
+/** Lista sem paginação (limitada por natureza: crianças, habilidades): `{ items }`. */
 export function listSchema<T extends z.ZodType>(item: T, id: string) {
   return z.object({ items: z.array(item) }).meta({ id });
 }

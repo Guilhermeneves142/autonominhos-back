@@ -24,7 +24,7 @@ describe('ApiExceptionFilter', () => {
     vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
   });
 
-  it('AppError goes out as thrown', () => {
+  it('AppError sai como foi lançado', () => {
     expect(
       filter.toBody(AppError.conflict('INVALID_TRANSITION', 'Já foi enviada.')),
     ).toEqual({
@@ -34,7 +34,7 @@ describe('ApiExceptionFilter', () => {
     });
   });
 
-  it('maps Prisma errors', () => {
+  it('mapeia erros do Prisma', () => {
     expect(filter.toBody(prismaError('P2002'))).toMatchObject({
       statusCode: 409,
       code: 'ALREADY_EXISTS',
@@ -49,7 +49,7 @@ describe('ApiExceptionFilter', () => {
     });
   });
 
-  it('a validation error becomes details per field', () => {
+  it('erro de validação vira details por campo', () => {
     const error = new BadRequestException({
       message: ['name: Obrigatório', 'Envie ao menos um campo'],
     });
@@ -63,7 +63,7 @@ describe('ApiExceptionFilter', () => {
     });
   });
 
-  it('a framework HttpException gets the default pt-BR message', () => {
+  it('HttpException do framework ganha mensagem padrão em pt-BR', () => {
     expect(filter.toBody(new UnauthorizedException())).toMatchObject({
       statusCode: 401,
       code: 'UNAUTHENTICATED',
@@ -75,13 +75,13 @@ describe('ApiExceptionFilter', () => {
     });
   });
 
-  it('any other error is a 500 without leaking detail', () => {
+  it('qualquer outro erro é 500 sem vazar detalhe', () => {
     const body = filter.toBody(new Error('senha do banco: hunter2'));
     expect(body).toMatchObject({ statusCode: 500, code: 'INTERNAL_ERROR' });
     expect(body.message).not.toContain('hunter2');
   });
 
-  it('validationDetails ignores anything that is not a list of messages', () => {
+  it('validationDetails ignora o que não é lista de mensagens', () => {
     expect(validationDetails('texto')).toBeUndefined();
     expect(validationDetails({ message: 'um só' })).toBeUndefined();
   });

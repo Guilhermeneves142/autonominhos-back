@@ -2,8 +2,8 @@ import { Module } from '@nestjs/common';
 import { LedgerService } from './ledger.service.js';
 
 /**
- * Points (module 3). For now only the shared ledger (LedgerService);
- * the paginated ledger, balance, experiences, redemptions and bonuses go here.
+ * Pontos (módulo 3). Por enquanto só o extrato compartilhado (LedgerService);
+ * extrato paginado, saldo, experiências, trocas e bônus entram aqui.
  */
 @Module({
   providers: [LedgerService],

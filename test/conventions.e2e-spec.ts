@@ -10,8 +10,8 @@ import {
   type TestFamily,
 } from './helpers.js';
 
-/** Shared pieces (ADR-0019): error format, roles and the child's session. */
-describe('API conventions (e2e)', () => {
+/** Peças compartilhadas (ADR-0019): formato de erro, papéis e sessão da criança. */
+describe('Convenções da API (e2e)', () => {
   let app: INestApplication;
   let a: TestFamily;
   let childId: string;
@@ -28,8 +28,8 @@ describe('API conventions (e2e)', () => {
     await app.close();
   });
 
-  describe('single error format', () => {
-    it('401 without a token', async () => {
+  describe('formato de erro único', () => {
+    it('401 sem token', async () => {
       const res = await http().get('/family').expect(401);
       expect(res.body).toEqual({
         statusCode: 401,
@@ -38,7 +38,7 @@ describe('API conventions (e2e)', () => {
       });
     });
 
-    it('400 validation brings details per field, in pt-BR', async () => {
+    it('400 de validação traz details por campo, em pt-BR', async () => {
       const res = await http()
         .post('/children')
         .set(bearer(a.accessToken))
@@ -54,7 +54,7 @@ describe('API conventions (e2e)', () => {
       expect(birthYear.message).toMatch(/esperado|inválid/i);
     });
 
-    it('400 on a parameter that is not a uuid', async () => {
+    it('400 em parâmetro que não é uuid', async () => {
       const res = await http()
         .get('/children/abc')
         .set(bearer(a.accessToken))
@@ -62,7 +62,7 @@ describe('API conventions (e2e)', () => {
       expect(res.body.code).toBe('VALIDATION');
     });
 
-    it('404 for a nonexistent route, in pt-BR', async () => {
+    it('404 de rota inexistente, em pt-BR', async () => {
       const res = await http()
         .get('/does-not-exist')
         .set(bearer(a.accessToken))
@@ -74,7 +74,7 @@ describe('API conventions (e2e)', () => {
       });
     });
 
-    it('409 ALREADY_EXISTS on a repeated e-mail', async () => {
+    it('409 ALREADY_EXISTS em e-mail repetido', async () => {
       const res = await http()
         .post('/auth/sign-up')
         .send({
@@ -87,7 +87,7 @@ describe('API conventions (e2e)', () => {
       expect(res.body.code).toBe('ALREADY_EXISTS');
     });
 
-    it('401 INVALID_CREDENTIALS with a wrong password', async () => {
+    it('401 INVALID_CREDENTIALS com senha errada', async () => {
       const res = await http()
         .post('/auth/sign-in')
         .send({ email: a.email, password: 'errada-123' })
@@ -99,8 +99,8 @@ describe('API conventions (e2e)', () => {
     });
   });
 
-  describe('roles', () => {
-    it('the child sees who they are at /auth/me', async () => {
+  describe('papéis', () => {
+    it('a criança vê quem ela é em /auth/me', async () => {
       const child = await childSession(app, a.familyId, childId);
       const res = await http()
         .get('/auth/me')
@@ -114,7 +114,7 @@ describe('API conventions (e2e)', () => {
       });
     });
 
-    it('a child token on a guardian route = 403 FORBIDDEN', async () => {
+    it('token de criança em rota de responsável = 403 FORBIDDEN', async () => {
       const child = await childSession(app, a.familyId, childId);
       const res = await http()
         .get('/children')
@@ -123,7 +123,7 @@ describe('API conventions (e2e)', () => {
       expect(res.body.code).toBe('FORBIDDEN');
     });
 
-    it("revoking the pairing ends the child's session", async () => {
+    it('revogar o pareamento encerra a sessão da criança', async () => {
       const child = await childSession(app, a.familyId, childId);
       await http().get('/auth/me').set(bearer(child.accessToken)).expect(200);
       const { PrismaService } = await import('../src/prisma/prisma.service.js');
@@ -135,7 +135,7 @@ describe('API conventions (e2e)', () => {
     });
   });
 
-  it('PATCH /family changes the time zone (validates the IANA name)', async () => {
+  it('PATCH /family altera o fuso (valida o nome IANA)', async () => {
     await http()
       .patch('/family')
       .set(bearer(a.accessToken))

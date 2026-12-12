@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { preferencesFields } from './preferences.schemas.js';
 
-/** Database fields the response uses: the service selects exactly this. */
+/** Campos do banco que a resposta usa: o service seleciona exatamente isto. */
 export const preferencesSelect = {
   fontLevel: true,
   theme: true,

@@ -21,7 +21,7 @@ const child: ChildUser = {
   pairingId: 'p1',
 };
 
-/** 15:00 in São Paulo, Wednesday 09/12/2026. */
+/** 15:00 em São Paulo, quarta 09/12/2026. */
 const NOW = '2026-12-09T18:00:00Z';
 
 function occurrence(overrides: Record<string, unknown> = {}) {
@@ -75,11 +75,11 @@ describe('OccurrencesService', () => {
       ],
     }).compile();
     service = moduleRef.get(OccurrencesService);
-    // `get` re-reads from the database at the end: out of scope for this test.
+    // `get` relê do banco no fim: fora do escopo deste teste.
     vi.spyOn(service, 'get').mockResolvedValue({} as never);
   });
 
-  it('finishing an `auto` task completes it and credits the points once (refId = occurrence)', async () => {
+  it('terminar tarefa `auto` conclui e credita os pontos uma vez (refId = ocorrência)', async () => {
     prisma.taskOccurrence.findFirst.mockResolvedValue(occurrence());
     await service.act(child, 'o1', 'finish', { completedSteps: ['s1'] });
 
@@ -103,7 +103,7 @@ describe('OccurrencesService', () => {
     );
   });
 
-  it('finishing a photo task goes to the queue and credits nothing', async () => {
+  it('terminar tarefa com foto vai para a fila e não credita', async () => {
     prisma.taskOccurrence.findFirst.mockResolvedValue(
       occurrence({
         template: {
@@ -128,7 +128,7 @@ describe('OccurrencesService', () => {
     expect(ledger.credit).not.toHaveBeenCalled();
   });
 
-  it('repeating the action (double tap) writes nothing', async () => {
+  it('repetir a ação (duplo toque) não grava nada', async () => {
     prisma.taskOccurrence.findFirst.mockResolvedValue(
       occurrence({ status: 'completed' }),
     );
@@ -137,7 +137,7 @@ describe('OccurrencesService', () => {
     expect(ledger.credit).not.toHaveBeenCalled();
   });
 
-  it('a transition that does not exist = 409 INVALID_TRANSITION', async () => {
+  it('transição que não existe = 409 INVALID_TRANSITION', async () => {
     prisma.taskOccurrence.findFirst.mockResolvedValue(
       occurrence({ status: 'scheduled' }),
     );
@@ -146,7 +146,7 @@ describe('OccurrencesService', () => {
     });
   });
 
-  it('starting a task from another day = 422 NOT_TODAY', async () => {
+  it('iniciar tarefa de outro dia = 422 NOT_TODAY', async () => {
     prisma.taskOccurrence.findFirst.mockResolvedValue(
       occurrence({
         status: 'scheduled',
@@ -158,7 +158,7 @@ describe('OccurrencesService', () => {
     });
   });
 
-  it('a step that does not belong to the task = 422', async () => {
+  it('etapa que não é da tarefa = 422', async () => {
     prisma.taskOccurrence.findFirst.mockResolvedValue(occurrence());
     await expect(
       service.act(child, 'o1', 'finish', { completedSteps: ['x'] }),
@@ -167,7 +167,7 @@ describe('OccurrencesService', () => {
     });
   });
 
-  it("a child only fetches their own occurrences; a guardian, the family's", async () => {
+  it('a criança só busca as próprias ocorrências; o responsável, as da família', async () => {
     prisma.taskOccurrence.findFirst.mockResolvedValue(null);
     await expect(service.act(child, 'o1', 'start')).rejects.toMatchObject({
       code: 'NOT_FOUND',
@@ -185,7 +185,7 @@ describe('OccurrencesService', () => {
     );
   });
 
-  it("a child cannot open another child's agenda (404, without querying the database)", async () => {
+  it('a criança não abre a agenda de outra criança (404, sem consultar o banco)', async () => {
     await expect(service.agenda(child, 'c2', {})).rejects.toMatchObject({
       code: 'NOT_FOUND',
     });

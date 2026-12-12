@@ -57,7 +57,7 @@ Prontos: `auth`, `families`, `points` (extrato), `tasks`, `preferences` (A01–A
 
 ## Convenções (ADR-0019) e peças compartilhadas
 
-- **Tudo em inglês no código**: nomes, rotas (plural, kebab-case: `/choice-groups`), campos JSON (camelCase), valores de enum (`in_progress`), códigos de erro (`NOT_FOUND`), comentários e nomes de teste. Só o texto que o usuário lê fica em pt-BR (mensagens de erro, validação, histórico) e os dados de exemplo (seed).
+- **Tudo em inglês no código**: nomes, rotas (plural, kebab-case: `/choice-groups`), campos JSON (camelCase), valores de enum (`in_progress`), códigos de erro (`NOT_FOUND`). Ficam em pt-BR: **comentários e nomes de teste**, o texto que o usuário lê (mensagens de erro, validação, histórico) e os dados de exemplo (seed).
 - Lista = `{ items }`; paginada = `{ items, nextCursor }` (`pageQuerySchema`, `cursorWhere`, `toPage` em `common/http/pagination.ts`).
 - Instante ISO UTC; dia civil `YYYY-MM-DD` no fuso da família; horário `HH:MM` (`common/http/schemas.ts`).
 - Erro: só `AppError` (`common/errors`), com `code` da lista fechada `error-codes.ts`. O `ApiExceptionFilter` traduz

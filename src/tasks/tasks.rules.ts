@@ -1,9 +1,9 @@
 /**
- * Pure task rules (no Nest, no database): easy to test and to review.
+ * Regras puras das tarefas (sem Nest, sem banco): fáceis de testar e de revisar.
  *
- * The transition table is a COPY of `packages/domain/src/rules.ts` from autonominhos-front
- * (docs/05-dominio.md, "Máquina de estados da ocorrência"). Changed there, change here:
- * the `tasks.rules.spec.ts` test pins the table so any divergence shows up.
+ * A tabela de transições é CÓPIA de `packages/domain/src/rules.ts` do autonominhos-front
+ * (docs/05-dominio.md, "Máquina de estados da ocorrência"). Mudou lá, muda aqui:
+ * o teste `tasks.rules.spec.ts` fixa a tabela para a divergência aparecer.
  */
 import type {
   ConfirmationLevel,
@@ -38,7 +38,7 @@ export const TRANSITIONS: Record<
   missed: {},
 };
 
-/** Where the event leads, from any state that accepts it (used for idempotency). */
+/** Para onde o evento leva, a partir de qualquer estado que o aceite (usado na idempotência). */
 function targetsOf(
   event: TaskEvent,
   confirmation: ConfirmationLevel,
@@ -52,8 +52,8 @@ function targetsOf(
 }
 
 /**
- * Next state, or null if the transition does not exist.
- * "finish" depends on the confirmation level: auto → completed right away; photo/guardian → submitted.
+ * Próximo estado, ou null se a transição não existe.
+ * "terminar" depende do nível de confirmação: auto → concluída direto; foto/responsável → enviada.
  */
 export function nextStatus(
   from: TaskStatus,
@@ -67,15 +67,15 @@ export function nextStatus(
 
 export type TransitionDecision =
   | { kind: 'apply'; from: TaskStatus; to: TaskStatus }
-  /** The action already happened (double tap, resend): answers 200 with no effect. */
+  /** A ação já aconteceu (duplo toque, reenvio): responde 200 sem efeito. */
   | { kind: 'noop' }
   | { kind: 'invalid' };
 
 /**
- * Decides what to do with an action (ADR-0019, idempotency):
- * - valid transition → apply it;
- * - the current state is already the action's target → nothing to do (200);
- * - anything else → invalid (409 INVALID_TRANSITION).
+ * Decide o que fazer com uma ação (ADR-0019, idempotência):
+ * - transição válida → aplica;
+ * - o estado atual já é o destino da ação → nada a fazer (200);
+ * - qualquer outra → inválida (409 INVALID_TRANSITION).
  */
 export function decideTransition(
   current: TaskStatus,
@@ -88,7 +88,7 @@ export function decideTransition(
   return { kind: 'invalid' };
 }
 
-/** Gentle message for an invalid transition (the app shows it to the child). */
+/** Mensagem gentil para transição inválida (o app mostra para a criança). */
 export function invalidTransitionMessage(current: TaskStatus): string {
   const byStatus: Record<TaskStatus, string> = {
     scheduled: 'Essa tarefa ainda não começou.',
@@ -102,12 +102,12 @@ export function invalidTransitionMessage(current: TaskStatus): string {
   return byStatus[current];
 }
 
-// ---------- On-demand occurrences (ADR-0020) ----------
+// ---------- Ocorrências sob demanda (ADR-0020) ----------
 
 export interface PlannableTemplate {
   id: string;
   weekdays: number[];
-  /** Day (in the family's time zone) the template was created: it generates no occurrence before it. */
+  /** Dia (no fuso da família) em que o modelo foi criado: não gera ocorrência antes dele. */
   firstDay: CivilDate;
   childIds: string[];
 }
@@ -118,10 +118,10 @@ export interface PlannedOccurrence {
   date: CivilDate;
 }
 
-/** Maximum days in an agenda query (avoids generating months of rows by mistake). */
+/** Máximo de dias numa consulta de agenda (evita gerar meses de linhas por engano). */
 export const MAX_AGENDA_DAYS = 31;
 
-/** Which occurrences should exist in the range (the database ignores those that already exist). */
+/** Quais ocorrências deveriam existir no intervalo (o banco ignora as que já existem). */
 export function planOccurrences(
   templates: PlannableTemplate[],
   from: CivilDate,
@@ -143,7 +143,7 @@ export function planOccurrences(
   return planned;
 }
 
-/** Default agenda range: today only. */
+/** Intervalo padrão da agenda: só hoje. */
 export function defaultRange(
   today: CivilDate,
   from?: CivilDate,

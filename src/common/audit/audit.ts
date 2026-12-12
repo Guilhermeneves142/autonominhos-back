@@ -2,17 +2,17 @@ import type { Db } from '../db/tx.js';
 
 export interface AuditInput {
   familyId: string;
-  /** Guardian who acted (null for system actions). */
+  /** Responsável que agiu (nulo para ações do sistema). */
   guardianId: string | null;
-  /** Stable code: "<module>.<action>" ("task.created", "approval.batch"). */
+  /** Código estável: "<module>.<action>" ("task.created", "approval.batch"). */
   action: string;
-  /** Sentence in pt-BR for the history screen ("Criou a tarefa \"Arrumar a cama\""). */
+  /** Frase em pt-BR para a tela de histórico ("Criou a tarefa \"Arrumar a cama\""). */
   summary: string;
 }
 
 /**
- * Guardians' action history (P05). Write it in the SAME transaction as the action.
- * Children's actions do not go here (the ledger and the occurrences already tell that story).
+ * Histórico de ações dos responsáveis (P05). Grave na MESMA transação da ação.
+ * Ações da criança não entram aqui (o extrato e as ocorrências já contam a história).
  */
 export async function recordAudit(db: Db, input: AuditInput): Promise<void> {
   await db.auditEntry.create({ data: input });

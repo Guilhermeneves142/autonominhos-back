@@ -21,7 +21,7 @@ import { TasksModule } from './tasks/tasks.module.js';
     TasksModule,
     PreferencesModule,
     HealthModule,
-    // feature modules go here (pnpm new:module <name> registers them for you)
+    // módulos de feature entram aqui (pnpm novo:modulo <nome> lembra de registrar)
   ],
 })
 export class AppModule {}

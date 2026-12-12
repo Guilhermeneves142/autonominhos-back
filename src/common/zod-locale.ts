@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** Zod's default messages in pt-BR (configureApp calls it once). */
+/** Mensagens padrão do Zod em pt-BR (configureApp chama uma vez). */
 export function useZodPortuguese(): void {
   z.config(z.locales.ptBR());
 }

@@ -1,7 +1,7 @@
 import { envSchema } from './env.js';
 
 describe('envSchema', () => {
-  it('applies the defaults and converts the port', () => {
+  it('aplica os padrões e converte a porta', () => {
     const env = envSchema.parse({
       DATABASE_URL: 'postgres://x',
       JWT_SECRET: 'x'.repeat(32),
@@ -11,11 +11,11 @@ describe('envSchema', () => {
     expect(env.CORS_ORIGINS).toContain('http://localhost:3000');
   });
 
-  it('refuses to start without DATABASE_URL', () => {
+  it('recusa subir sem DATABASE_URL', () => {
     expect(() => envSchema.parse({ JWT_SECRET: 'x'.repeat(32) })).toThrow();
   });
 
-  it('refuses a short JWT_SECRET', () => {
+  it('recusa um JWT_SECRET curto', () => {
     expect(() =>
       envSchema.parse({ DATABASE_URL: 'postgres://x', JWT_SECRET: 'curto' }),
     ).toThrow();

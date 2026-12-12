@@ -4,7 +4,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../generated/prisma/client.js';
 import type { Env } from '../config/env.js';
 
-/** A single PrismaClient (one connection pool) for the whole API. */
+/** Um único PrismaClient (um pool de conexões) para a API inteira. */
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleDestroy {
   constructor(config: ConfigService<Env, true>) {

@@ -28,14 +28,14 @@ export const authUserSchema = z
   .meta({ id: 'User' });
 
 /**
- * Response of sign-up, sign-in and refresh: tokens only. The access JWT carries just
- * the identifier (`sub`) and the role (`role`); user data comes from `GET /auth/me`.
+ * Resposta de cadastro, login e renovação: só os tokens. O JWT de acesso carrega apenas
+ * o identificador (`sub`) e o papel (`role`); os dados do usuário vêm de `GET /auth/me`.
  */
 export const tokenPairSchema = z
   .object({
     tokenType: z.literal('Bearer'),
     accessToken: z.string(),
-    /** Seconds until the access token expires. */
+    /** Segundos até o token de acesso vencer. */
     expiresIn: z.number().int(),
     refreshToken: z.string(),
   })
@@ -43,7 +43,7 @@ export const tokenPairSchema = z
 
 export type TokenPairResponse = z.infer<typeof tokenPairSchema>;
 
-/** Copies only the contract's fields (the provider's object may gain others). */
+/** Copia só os campos do contrato (o objeto do provider pode ganhar outros). */
 export function toAuthUserResponse(
   user: AuthUser,
 ): z.infer<typeof authUserSchema> {

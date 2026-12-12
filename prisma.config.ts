@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { defineConfig } from 'prisma/config';
 
-// Loads .env (if present) without depending on the dotenv package.
+// Carrega o .env (se existir) sem depender do pacote dotenv.
 if (existsSync('.env')) process.loadEnvFile('.env');
 
 export default defineConfig({
@@ -12,7 +12,7 @@ export default defineConfig({
   },
   datasource: {
     url: process.env.DATABASE_URL ?? '',
-    // `prisma dev` uses the template1 database: the shadow database (used by migrate dev) must be another one.
+    // O `prisma dev` usa o banco template1: o banco sombra (usado pelo migrate dev) precisa ser outro.
     shadowDatabaseUrl: process.env.SHADOW_DATABASE_URL || undefined,
   },
 });

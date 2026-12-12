@@ -31,7 +31,7 @@ import {
 } from './tasks.schemas.js';
 import { TasksService } from './tasks.service.js';
 
-/** Task templates (the guardians' CRUD, P03). No @Roles: guardians only. */
+/** Modelos de tarefa (o CRUD dos pais, P03). Sem @Roles: só responsável. */
 @ApiTags('tasks')
 @ApiBearerAuth()
 @Controller('tasks')
@@ -105,7 +105,7 @@ export class TasksController {
   }
 }
 
-/** "Eu escolho" blocks (R6): the child does 1 of 2 or 3 tasks. */
+/** Blocos "Eu escolho" (R6): a criança faz 1 entre 2 ou 3 tarefas. */
 @ApiTags('tasks')
 @ApiBearerAuth()
 @Controller('choice-groups')

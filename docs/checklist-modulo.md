@@ -23,7 +23,7 @@ e registra o módulo no `AppModule`. Depois troque todos os `TODO(module)` (o CI
 
 ## API (ADR-0019)
 
-- [ ] Tudo em inglês no código (nomes, rotas, campos, enums, códigos de erro, comentários, nomes de teste). Só mensagens para o usuário ficam em pt-BR.
+- [ ] Tudo em inglês no código (nomes, rotas, campos, enums, códigos de erro). Comentários, nomes de teste e mensagens para o usuário ficam em pt-BR.
 - [ ] Rota plural, kebab-case (`/choice-groups`). Ação = `POST /<resource>/:id/<verb>` com `status: 200` (`/occurrences/:id/start`).
 - [ ] Campos (JSON e query) em inglês camelCase com os nomes do `@app/domain`; enums com os valores do domain.
 - [ ] Toda rota tem `@ApiRoute({ summary, response, errors })`, com os status que ela pode devolver.

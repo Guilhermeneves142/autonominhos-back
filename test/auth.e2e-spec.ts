@@ -7,7 +7,7 @@ import {
   type TestFamily,
 } from './helpers.js';
 
-describe('Authentication (e2e)', () => {
+describe('Autenticação (e2e)', () => {
   let app: INestApplication;
   const families: string[] = [];
 
@@ -27,7 +27,7 @@ describe('Authentication (e2e)', () => {
     return family;
   }
 
-  it('signs up the family and returns only the tokens; the user comes from GET /auth/me', async () => {
+  it('cadastra a família e devolve só os tokens; o usuário vem de GET /auth/me', async () => {
     const email = `novo-${Date.now()}@exemplo.com`;
     const res = await http()
       .post('/auth/sign-up')
@@ -56,7 +56,7 @@ describe('Authentication (e2e)', () => {
     expect(me.body.passwordHash).toBeUndefined();
   });
 
-  it('the access JWT carries only the identifier and the role, no personal data', async () => {
+  it('o JWT de acesso leva só o identificador e o papel, sem dados pessoais', async () => {
     const family = await newFamily();
     const res = await http()
       .post('/auth/sign-in')
@@ -79,7 +79,7 @@ describe('Authentication (e2e)', () => {
     );
   });
 
-  it('refuses a repeated e-mail with 409', async () => {
+  it('recusa e-mail repetido com 409', async () => {
     const family = await newFamily();
     await http()
       .post('/auth/sign-up')
@@ -92,7 +92,7 @@ describe('Authentication (e2e)', () => {
       .expect(409);
   });
 
-  it('refuses a short password and an invalid e-mail with 400', async () => {
+  it('recusa senha curta e e-mail inválido com 400', async () => {
     await http()
       .post('/auth/sign-up')
       .send({
@@ -113,7 +113,7 @@ describe('Authentication (e2e)', () => {
       .expect(400);
   });
 
-  it('signs in with the right password and answers 200', async () => {
+  it('entra com a senha certa e responde 200', async () => {
     const family = await newFamily();
     const res = await http()
       .post('/auth/sign-in')
@@ -128,7 +128,7 @@ describe('Authentication (e2e)', () => {
     expect(res.body.user).toBeUndefined();
   });
 
-  it('answers the same for a wrong password and an unknown e-mail (401)', async () => {
+  it('responde igual para senha errada e e-mail inexistente (401)', async () => {
     const family = await newFamily();
     const wrongPassword = await http()
       .post('/auth/sign-in')
@@ -141,7 +141,7 @@ describe('Authentication (e2e)', () => {
     expect(wrongPassword.body.message).toBe(unknownEmail.body.message);
   });
 
-  it('GET /auth/me returns the signed-in guardian', async () => {
+  it('GET /auth/me devolve o responsável logado', async () => {
     const family = await newFamily();
     const res = await http()
       .get('/auth/me')
@@ -153,14 +153,14 @@ describe('Authentication (e2e)', () => {
     });
   });
 
-  it('GET /auth/me refuses a fake token', async () => {
+  it('GET /auth/me recusa token falso', async () => {
     await http()
       .get('/auth/me')
       .set('Authorization', 'Bearer token.falso.aqui')
       .expect(401);
   });
 
-  it('refreshes the token pair and the refresh token is valid only once', async () => {
+  it('renova o par de tokens e o refresh token só vale uma vez', async () => {
     const family = await newFamily();
     const first = await http()
       .post('/auth/refresh')
@@ -168,7 +168,7 @@ describe('Authentication (e2e)', () => {
       .expect(200);
     expect(first.body.refreshToken).not.toBe(family.refreshToken);
 
-    // Reusing an already spent token is a sign of theft: 401 and the whole family is revoked.
+    // Reusar o token já gasto é sinal de roubo: 401 e a família inteira é revogada.
     await http()
       .post('/auth/refresh')
       .send({ refreshToken: family.refreshToken })
@@ -179,7 +179,7 @@ describe('Authentication (e2e)', () => {
       .expect(401);
   });
 
-  it('signing out invalidates the refresh token', async () => {
+  it('sair invalida o refresh token', async () => {
     const family = await newFamily();
     await http()
       .post('/auth/sign-out')

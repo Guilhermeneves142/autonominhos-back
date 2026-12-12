@@ -29,7 +29,7 @@ export const stepSchema = z
   .meta({ id: 'Step' });
 export type Step = z.infer<typeof stepSchema>;
 
-/** Task template: mirrors `TaskTemplate` from @app/domain. */
+/** Modelo de tarefa: espelha `TaskTemplate` do @app/domain. */
 export const templateResponseSchema = z
   .object({
     id: uuidSchema,
@@ -70,7 +70,7 @@ export const choiceGroupListSchema = listSchema(
   'ChoiceGroupList',
 );
 
-/** What the child's screen needs from the template, together with the occurrence. */
+/** O que a tela da criança precisa do modelo, junto da ocorrência. */
 export const occurrenceTaskSchema = templateResponseSchema
   .pick({
     title: true,
@@ -87,7 +87,7 @@ export const occurrenceTaskSchema = templateResponseSchema
   })
   .meta({ id: 'OccurrenceTask' });
 
-/** Occurrence: mirrors `TaskOccurrence` from @app/domain, with the template summary in `task`. */
+/** Ocorrência: espelha `TaskOccurrence` do @app/domain, com o resumo do modelo em `task`. */
 export const occurrenceResponseSchema = z
   .object({
     id: uuidSchema,
@@ -98,7 +98,7 @@ export const occurrenceResponseSchema = z
     completedSteps: z.array(z.string()),
     order: z.number().int().nullable(),
     evidencePath: z.string().nullable(),
-    /** The guardian's note when sending it back. */
+    /** Recado do responsável ao devolver. */
     note: z.string().nullable(),
     startedAt: instantSchema.nullable(),
     submittedAt: instantSchema.nullable(),
@@ -110,10 +110,10 @@ export type OccurrenceResponse = z.infer<typeof occurrenceResponseSchema>;
 
 export const agendaResponseSchema = z
   .object({
-    /** Today in the family's time zone. */
+    /** Hoje no fuso da família. */
     today: civilDateSchema,
     timezone: z.string(),
-    /** Sorted by day, period, chosen order and time. */
+    /** Ordenadas por dia, período, ordem escolhida e horário. */
     items: z.array(occurrenceResponseSchema),
   })
   .meta({ id: 'Agenda' });
@@ -217,7 +217,7 @@ export function toOccurrenceResponse(row: OccurrenceRow): OccurrenceResponse {
   };
 }
 
-/** `steps` is JSON in the database: read it carefully (anything that is not a valid step is ignored). */
+/** `steps` é JSON no banco: lê com cuidado (o que não for etapa válida é ignorado). */
 export function parseSteps(value: Prisma.JsonValue): Step[] {
   const parsed = z.array(stepSchema).safeParse(value);
   return parsed.success ? parsed.data : [];
@@ -225,7 +225,7 @@ export function parseSteps(value: Prisma.JsonValue): Step[] {
 
 const PERIOD_ORDER = { morning: 0, afternoon: 1, evening: 2 } as const;
 
-/** Timeline order (same as buildTimeline in @app/domain). */
+/** Ordem da linha do tempo (igual a buildTimeline do @app/domain). */
 export function compareOccurrences(
   a: OccurrenceResponse,
   b: OccurrenceResponse,

@@ -55,7 +55,7 @@ describe('TasksService', () => {
     vi.spyOn(service, 'get').mockResolvedValue({} as never);
   });
 
-  it('creates the template, the assignments and the audit in the same transaction', async () => {
+  it('cria o modelo, as atribuições e a auditoria na mesma transação', async () => {
     await service.create(user, input);
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
     expect(prisma.taskTemplate.create).toHaveBeenCalledWith({
@@ -81,7 +81,7 @@ describe('TasksService', () => {
     });
   });
 
-  it('a skill from another family = 422 INVALID_REFERENCE', async () => {
+  it('habilidade de outra família = 422 REFERENCIA_INVALIDA', async () => {
     prisma.skill.findFirst.mockResolvedValue(null);
     await expect(service.create(user, input)).rejects.toMatchObject({
       code: 'INVALID_REFERENCE',
@@ -93,7 +93,7 @@ describe('TasksService', () => {
     );
   });
 
-  it(`full "Eu escolho" block (${MAX_CHOICES} options) = 422`, async () => {
+  it(`bloco "Eu escolho" cheio (${MAX_CHOICES} opções) = 422`, async () => {
     prisma.choiceGroup.findFirst.mockResolvedValue({
       _count: { templates: MAX_CHOICES },
     });
@@ -104,7 +104,7 @@ describe('TasksService', () => {
     });
   });
 
-  it('a task from another family = 404 (the scope goes in the where)', async () => {
+  it('tarefa de outra família = 404 (o escopo vai no where)', async () => {
     prisma.taskTemplate.findFirst.mockResolvedValue(null);
     await expect(
       service.update(user, 't9', { title: 'X' }),

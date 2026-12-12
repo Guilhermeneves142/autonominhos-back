@@ -1,10 +1,10 @@
-// Development seed: the "Família Andrade", identical to the sample data of the front end
-// (packages/domain/src/mocks.ts in autonominhos-front), with the current week already "lived".
+// Seed de desenvolvimento: a "Família Andrade", igual aos dados de exemplo do front
+// (packages/domain/src/mocks.ts no autonominhos-front), com a semana atual já "vivida".
 //
-//   pnpm db:seed        (or: npx prisma db seed)
+//   pnpm db:seed        (ou: npx prisma db seed)
 //
-// Idempotent: deletes the seed family (found by the e-mails below) and creates it again.
-// Logins: marina@exemplo.com and rafael@exemplo.com, password "autonominhos123". Adult PIN: 1234.
+// Idempotente: apaga a família do seed (pelos e-mails abaixo) e cria de novo.
+// Logins: marina@exemplo.com e rafael@exemplo.com, senha "autonominhos123". PIN do adulto: 1234.
 import { createHash, randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { PasswordHasher } from '@nestjs/authentication';
@@ -31,7 +31,7 @@ export const SEED_PASSWORD = 'autonominhos123';
 const TIMEZONE = 'America/Sao_Paulo';
 const EMAILS = ['marina@exemplo.com', 'rafael@exemplo.com'];
 
-/** Default skills created by the migration 20261211120000_modelo_final. */
+/** Habilidades padrão criadas pela migration 20261211120000_modelo_final. */
 const SKILL = {
   auto: '00000000-0000-7000-8000-000000000001',
   org: '00000000-0000-7000-8000-000000000002',
@@ -40,11 +40,11 @@ const SKILL = {
   leitura: '00000000-0000-7000-8000-000000000005',
 } as const;
 
-// ---------- helpers ----------
+// ---------- utilitários ----------
 
 /**
- * uuid v7 with the record's instant (like the database ids): cursor pagination
- * orders by id, so an entry from last week needs a "last week" id.
+ * uuid v7 com o instante do registro (como os ids do banco): a paginação por cursor
+ * ordena por id, então um lançamento da semana passada precisa de id "da semana passada".
  */
 function uuidv7(at: Date = new Date()): string {
   const bytes = randomBytes(16);
@@ -55,7 +55,7 @@ function uuidv7(at: Date = new Date()): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
-/** Civil date and hour in the family's time zone. */
+/** Data civil e hora no fuso da família. */
 function localNow(now: Date) {
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat('en-CA', {
@@ -82,7 +82,7 @@ function addDays(civil: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 const weekday = (civil: string) => dbDate(civil).getUTCDay();
-/** Instant of a local time (São Paulo is UTC-3, no daylight saving time). */
+/** Instante de um horário local (São Paulo é UTC-3, sem horário de verão). */
 const at = (civil: string, time: string) =>
   new Date(`${civil}T${time}:00-03:00`);
 const minutesAgo = (now: Date, min: number) =>
@@ -120,7 +120,7 @@ async function main(): Promise<void> {
   const passwordHash = await hasher.hash(SEED_PASSWORD);
   const pinHash = await hasher.hash('1234');
 
-  // ----- family, guardians, invite -----
+  // ----- família, responsáveis, convite -----
   const family = await prisma.family.create({
     data: {
       name: 'Família Andrade',
@@ -153,7 +153,7 @@ async function main(): Promise<void> {
     },
   });
 
-  // ----- children, preferences, devices -----
+  // ----- crianças, preferências, aparelhos -----
   const year = Number(today.slice(0, 4));
   const child = (
     name: string,
@@ -213,7 +213,7 @@ async function main(): Promise<void> {
     });
   }
 
-  // ----- task templates (the 12 from the mock) -----
+  // ----- modelos de tarefa (os 12 do mock) -----
   const group = await prisma.choiceGroup.create({
     data: { familyId, title: 'Escolha sua atividade da tarde' },
   });
@@ -443,7 +443,7 @@ async function main(): Promise<void> {
     createdTemplates.push({ ...t, id: row.id });
   }
 
-  // ----- this week's occurrences (same logic as the mock) -----
+  // ----- ocorrências da semana (mesma lógica do mock) -----
   type Occ = {
     id: string;
     templateId: string;
@@ -482,7 +482,7 @@ async function main(): Promise<void> {
       }
     }
   }
-  // Makes sure there are items in the confirmation queue for the demo.
+  // Garante itens na fila de confirmação para a demo.
   const sent = (title: string, k: 'L' | 'T' | 'B') => {
     const o = occurrences.find(
       (x) => x.date === today && x.t.title === title && x.childId === kids[k],
@@ -523,7 +523,7 @@ async function main(): Promise<void> {
     }),
   });
 
-  // ----- approvals and ledger -----
+  // ----- aprovações e extrato -----
   const concluded = occurrences.filter((o) => o.status === 'completed');
   const approvals = concluded.filter((o) => o.t.confirmationLevel !== 'auto');
   await prisma.approval.createMany({
@@ -569,7 +569,7 @@ async function main(): Promise<void> {
     });
   }
 
-  // ----- experiences and redemption -----
+  // ----- experiências e troca -----
   const experience = (
     title: string,
     icon: string,
@@ -646,7 +646,7 @@ async function main(): Promise<void> {
   });
   await prisma.pointEntry.createMany({ data: points });
 
-  // ----- school agenda -----
+  // ----- agenda escolar -----
   const d = (n: number) => dbDate(addDays(today, n));
   const schoolEvents: Omit<Prisma.SchoolEventCreateManyInput, 'familyId'>[] = [
     {
@@ -722,7 +722,7 @@ async function main(): Promise<void> {
     data: schoolEvents.map((e) => ({ ...e, familyId })),
   });
 
-  // ----- notifications (one per guardian) and history -----
+  // ----- avisos (um por responsável) e histórico -----
   const notifications = [
     {
       kind: 'submitted',

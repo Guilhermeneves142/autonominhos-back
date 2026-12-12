@@ -43,14 +43,14 @@ describe('PreferencesService', () => {
     service = moduleRef.get(PreferencesService);
   });
 
-  it('returns the defaults when the child has no row yet', async () => {
+  it('devolve os padrões quando a criança ainda não tem linha', async () => {
     prisma.childPreferences.findUnique.mockResolvedValue(null);
     await expect(service.getForChild(guardian, 'c1')).resolves.toEqual(
       defaultPreferences,
     );
   });
 
-  it("looks the child up inside the user's family", async () => {
+  it('busca a criança dentro da família do usuário', async () => {
     prisma.childPreferences.findUnique.mockResolvedValue(null);
     await service.getForChild(guardian, 'c1');
     expect(prisma.child.findFirst).toHaveBeenCalledWith(
@@ -58,21 +58,21 @@ describe('PreferencesService', () => {
     );
   });
 
-  it('a child cannot read the preferences of another child', async () => {
+  it('a criança não lê as preferências de outra criança', async () => {
     await expect(service.getForChild(child, 'c2')).rejects.toMatchObject({
       status: 404,
     });
     expect(prisma.childPreferences.findUnique).not.toHaveBeenCalled();
   });
 
-  it('a child from another family is not found', async () => {
+  it('criança de outra família não é encontrada', async () => {
     prisma.child.findFirst.mockResolvedValue(null);
     await expect(service.getForChild(guardian, 'c9')).rejects.toMatchObject({
       status: 404,
     });
   });
 
-  it('updates and records the audit in the same transaction', async () => {
+  it('altera e registra a auditoria na mesma transação', async () => {
     prisma.childPreferences.upsert.mockResolvedValue({
       ...defaultPreferences,
       fontLevel: 4,
@@ -85,7 +85,7 @@ describe('PreferencesService', () => {
     expect(prisma.auditEntry.create).toHaveBeenCalledTimes(1);
   });
 
-  it('does not touch the database when the child is from another family', async () => {
+  it('não mexe no banco quando a criança é de outra família', async () => {
     prisma.child.findFirst.mockResolvedValue(null);
     await expect(
       service.updateForChild(guardian, 'c9', { sounds: false }),

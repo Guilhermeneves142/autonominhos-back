@@ -14,8 +14,8 @@ import {
 import { __Name__Service } from './__name__.service.js';
 
 /**
- * Thin controller: validates (Zod), calls the service, returns. Every route carries @ApiRoute.
- * No @Roles: guardians only. A child's route: @Roles('guardian', 'child') or @Roles('child').
+ * Controller fino: valida (Zod), chama o service, devolve. Toda rota leva @ApiRoute.
+ * Sem @Roles: só responsável. Rota da criança: @Roles('guardian', 'child').
  */
 @ApiTags('__name__')
 @ApiBearerAuth()

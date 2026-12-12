@@ -3,9 +3,9 @@ import { listSchema } from '../common/http/pagination.js';
 import { instantSchema, uuidSchema } from '../common/http/schemas.js';
 import type { Prisma } from '../generated/prisma/client.js';
 
-// Output: NEVER return the Prisma row. Zod schema (becomes the front end's type) + select + mapper.
+// Saída: NUNCA devolva a linha do Prisma. Schema Zod (vira o tipo do front) + select + mapper.
 
-// TODO(module): real fields, with the @app/domain names.
+// TODO(modulo): campos reais, com os nomes do @app/domain.
 export const __resource__ResponseSchema = z
   .object({
     id: uuidSchema,

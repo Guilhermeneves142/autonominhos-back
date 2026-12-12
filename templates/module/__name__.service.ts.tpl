@@ -12,10 +12,10 @@ import {
 import type { Create__Resource__Input, Update__Resource__Input } from './__name__.schemas.js';
 
 /**
- * Module rules. Pattern (ADR-0019, template: src/tasks):
- * - scope `...familyScope(user)` (or `childScope`) INSIDE the where; another family = 404;
- * - write + audit in the same transaction; errors only with AppError (gentle message, pt-BR);
- * - response always through the mapper `to__Resource__Response`.
+ * Regras do módulo. Padrão (ADR-0019, gabarito: src/tasks):
+ * - escopo `...familyScope(user)` (ou `childScope`) DENTRO do where; outra família = 404;
+ * - escrita + auditoria na mesma transação; erros só com AppError (mensagem gentil, pt-BR);
+ * - resposta sempre pelo mapper `to__Resource__Response`.
  */
 @Injectable()
 export class __Name__Service {
@@ -53,7 +53,7 @@ export class __Name__Service {
   }
 
   async update(user: GuardianUser, id: string, input: Update__Resource__Input): Promise<__Resource__Response> {
-    // updateMany with familyId in the where: updates only if it belongs to the family (count 0 = 404).
+    // updateMany com familyId no where: atualiza só se for da família (count 0 = 404).
     const result = await this.prisma.__model__.updateMany({ where: { id, ...familyScope(user) }, data: input });
     if (result.count === 0) throw AppError.notFound('TODO(module): "Experiência não encontrada."');
     return this.get(user, id);

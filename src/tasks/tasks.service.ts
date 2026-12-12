@@ -23,13 +23,13 @@ import type {
   UpdateTemplateInput,
 } from './tasks.schemas.js';
 
-/** R6: an "Eu escolho" block has at most 3 options. */
+/** R6: um bloco "Eu escolho" tem no máximo 3 opções. */
 export const MAX_CHOICES = 3;
 
 /**
- * Task templates (P03) and "Eu escolho" blocks. Guardians only.
- * Module template (ADR-0019): family scope in the `where`, transaction with audit,
- * errors through AppError, response always through the mapper.
+ * Modelos de tarefa (P03) e blocos "Eu escolho". Só responsáveis.
+ * Gabarito de módulo (ADR-0019): escopo por família no `where`, transação com auditoria,
+ * erros com AppError, resposta sempre pelo mapper.
  */
 @Injectable()
 export class TasksService {
@@ -80,12 +80,12 @@ export class TasksService {
           familyId: user.familyId,
           choiceGroupId: choiceGroupId ?? null,
           steps: normalizeSteps(steps),
-          // Through the Clock: the template only generates occurrences from the day it was created.
+          // Pelo Clock: o modelo só gera ocorrências a partir do dia em que foi criado.
           createdAt: this.clock.now(),
         },
         select: { id: true },
       });
-      // Composite FK (child_id, family_id): a child from another family becomes P2003 → 422.
+      // FK composta (child_id, family_id): criança de outra família vira P2003 → 422.
       await tx.taskAssignment.createMany({
         data: childIds.map((childId) => ({
           templateId: template.id,
@@ -155,7 +155,7 @@ export class TasksService {
     return this.get(user, id);
   }
 
-  /** "Delete" = archive (ADR-0020): history and ledger keep pointing at the template. */
+  /** "Apagar" = arquivar (ADR-0020): o histórico e o extrato continuam apontando para o modelo. */
   async archive(user: GuardianUser, id: string): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       const current = await tx.taskTemplate.findFirst({
@@ -163,7 +163,7 @@ export class TasksService {
         select: { title: true, archivedAt: true },
       });
       if (!current) throw AppError.notFound('Tarefa não encontrada.');
-      if (current.archivedAt) return; // idempotent
+      if (current.archivedAt) return; // idempotente
       await tx.taskTemplate.update({
         where: { id },
         data: { archivedAt: this.clock.now(), choiceGroupId: null },
@@ -178,7 +178,7 @@ export class TasksService {
     });
   }
 
-  // ---------- "Eu escolho" blocks ----------
+  // ---------- Blocos "Eu escolho" ----------
 
   async listChoiceGroups(
     user: GuardianUser,
@@ -219,7 +219,7 @@ export class TasksService {
     return toChoiceGroupResponse(row);
   }
 
-  /** The block's tasks keep existing, they just leave the block (FK SetNull). */
+  /** As tarefas do bloco continuam existindo, só saem do bloco (FK SetNull). */
   async deleteChoiceGroup(user: GuardianUser, id: string): Promise<void> {
     const result = await this.prisma.choiceGroup.deleteMany({
       where: { id, ...familyScope(user) },
@@ -227,9 +227,9 @@ export class TasksService {
     if (result.count === 0) throw AppError.notFound('Bloco não encontrado.');
   }
 
-  // ---------- supporting rules ----------
+  // ---------- regras de apoio ----------
 
-  /** The skill must be an app default (null family_id) or belong to this family. */
+  /** A habilidade precisa ser padrão do app (family_id nulo) ou desta família. */
   private async assertSkill(
     tx: Tx,
     familyId: string,
@@ -271,8 +271,8 @@ export class TasksService {
   }
 
   /**
-   * Occurrences not yet started from today on are recreated on the next agenda read,
-   * already with the new template (ADR-0020). Those that already started stay as they are.
+   * Ocorrências ainda não começadas de hoje em diante são recriadas na próxima leitura
+   * da agenda, já com o modelo novo (ADR-0020). As que já começaram ficam como estão.
    */
   private async dropFutureOccurrences(
     tx: Tx,
@@ -313,7 +313,7 @@ function toChoiceGroupResponse(row: {
   };
 }
 
-/** A step without an id gets one: occurrences store the ids of the steps done. */
+/** Etapa sem id ganha um: as ocorrências guardam os ids das etapas feitas. */
 function normalizeSteps(
   steps: { id?: string; label: string; icon?: string }[],
 ): Step[] {

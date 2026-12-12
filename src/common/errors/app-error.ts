@@ -2,14 +2,14 @@ import { HttpException, HttpStatus } from '@nestjs/common';
 import type { ErrorCode } from './error-codes.js';
 
 export interface ErrorDetail {
-  /** Field path ("steps.0.label"); empty when the error is about the whole object. */
+  /** Caminho do campo ("steps.0.label"); vazio quando o erro é do objeto todo. */
   path: string;
   message: string;
 }
 
 /**
- * The only error the API code throws. The global filter turns it into
- * `{ statusCode, code, message, details? }`. Message in pt-BR, gentle tone, blaming no one.
+ * Único erro que o código da API lança. O filtro global transforma em
+ * `{ statusCode, code, message, details? }`. Mensagem em pt-BR, tom gentil, sem culpar ninguém.
  *
  *   throw AppError.notFound('Tarefa não encontrada.');
  *   throw AppError.conflict('INVALID_TRANSITION', 'Essa tarefa já foi enviada.');
