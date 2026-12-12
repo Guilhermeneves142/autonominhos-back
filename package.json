@@ -28,7 +28,8 @@
     "db:deploy": "prisma migrate deploy",
     "db:reset": "prisma migrate reset",
     "db:studio": "prisma studio",
-    "novo:modulo": "node scripts/novo-modulo.mjs"
+    "novo:modulo": "node scripts/novo-modulo.mjs",
+    "openapi": "nest build && node dist/openapi.js"
   },
   "dependencies": {
     "@nestjs/authentication": "^1.0.0",
