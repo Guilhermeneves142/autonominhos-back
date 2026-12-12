@@ -1,7 +1,7 @@
 import { Global, Module } from '@nestjs/common';
 import { PrismaService } from './prisma.service.js';
 
-/** Infraestrutura compartilhada: global, como o ConfigModule. */
+/** Shared infrastructure: global, like the ConfigModule. */
 @Global()
 @Module({
   providers: [PrismaService],

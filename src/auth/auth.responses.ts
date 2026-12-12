@@ -4,38 +4,38 @@ import type { AuthUser, ChildUser, GuardianUser } from './auth.types.js';
 
 export const guardianUserSchema = z
   .object({
-    role: z.literal('responsavel'),
+    role: z.literal('guardian'),
     id: uuidSchema,
     familyId: uuidSchema,
     email: z.email(),
     name: z.string(),
   })
-  .meta({ id: 'UsuarioResponsavel' });
+  .meta({ id: 'GuardianUser' });
 
 export const childUserSchema = z
   .object({
-    role: z.literal('crianca'),
+    role: z.literal('child'),
     id: uuidSchema,
     childId: uuidSchema,
     familyId: uuidSchema,
     name: z.string(),
     pairingId: uuidSchema,
   })
-  .meta({ id: 'UsuarioCrianca' });
+  .meta({ id: 'ChildUser' });
 
 export const authUserSchema = z
   .discriminatedUnion('role', [guardianUserSchema, childUserSchema])
-  .meta({ id: 'Usuario' });
+  .meta({ id: 'User' });
 
 /**
- * Resposta de cadastro, login e renovação: só os tokens. O JWT de acesso carrega apenas
- * o identificador (`sub`) e o papel (`role`); os dados do usuário vêm de `GET /auth/eu`.
+ * Response of sign-up, sign-in and refresh: tokens only. The access JWT carries just
+ * the identifier (`sub`) and the role (`role`); user data comes from `GET /auth/me`.
  */
 export const tokenPairSchema = z
   .object({
     tokenType: z.literal('Bearer'),
     accessToken: z.string(),
-    /** Segundos até o token de acesso vencer. */
+    /** Seconds until the access token expires. */
     expiresIn: z.number().int(),
     refreshToken: z.string(),
   })
@@ -43,11 +43,11 @@ export const tokenPairSchema = z
 
 export type TokenPairResponse = z.infer<typeof tokenPairSchema>;
 
-/** Copia só os campos do contrato (o objeto do provider pode ganhar outros). */
+/** Copies only the contract's fields (the provider's object may gain others). */
 export function toAuthUserResponse(
   user: AuthUser,
 ): z.infer<typeof authUserSchema> {
-  if (user.role === 'crianca') {
+  if (user.role === 'child') {
     const { role, id, childId, familyId, name, pairingId }: ChildUser = user;
     return { role, id, childId, familyId, name, pairingId };
   }

@@ -34,11 +34,11 @@ src/
 ├── prisma/              # PrismaService (um cliente só, global)
 ├── common/              # peças compartilhadas (abaixo): use, não reinvente
 ├── auth/                # cadastro, entrar, renovar, sair, eu; papéis (@Roles)
-├── familias/            # família e crianças
-├── pontos/              # LedgerService: o ÚNICO que grava no extrato
-├── tarefas/             # GABARITO: modelos, blocos de escolha, ocorrências e máquina de estados
+├── families/            # família e crianças
+├── points/              # LedgerService: o ÚNICO que grava no extrato
+├── tasks/               # GABARITO: modelos, blocos de escolha, ocorrências e máquina de estados
 ├── health/              # GET /health (API + banco)
-└── <feature>/           # pnpm novo:modulo <nome> (templates/modulo)
+└── <feature>/           # pnpm new:module <nome> (templates/module)
 prisma/
 ├── schema.prisma        # modelo do banco (ADR-0020)
 ├── migrations/          # SQL versionado (CHECKs e triggers escritos à mão no fim do arquivo)
@@ -46,18 +46,18 @@ prisma/
 docs/checklist-modulo.md # o que todo módulo precisa ter antes do PR
 ```
 
-Prontos: `auth`, `familias`, `pontos` (extrato), `tarefas`. Divisão entre os quatro devs:
+Prontos: `auth`, `families`, `points` (extrato), `tasks`. Divisão entre os quatro devs:
 
 | Módulo | Escopo | Pontos de integração prontos |
 |---|---|---|
 | 1 | Convite de responsável, pareamento do aparelho, preferências | `AuthService.issueChildTokens(childId, pairingId)`; `DevicePairing` já valida a sessão da criança em `JwtAuth` |
-| 2 | Tarefas e ocorrências | Já feito (`src/tarefas`); evolui a partir dele |
-| 3 | Aprovações, pontos, experiências, trocas, ajuda | `decideTransition` (tarefas.rules), `LedgerService.credit/debit/balance`, `@IdempotencyKey()`, `lockChild` |
-| 4 | Escola e notificações | Ocorrência que chega em `enviada` (em `OcorrenciasService.act`) é o gancho do aviso "aguardando você" |
+| 2 | Tarefas e ocorrências | Já feito (`src/tasks`); evolui a partir dele |
+| 3 | Aprovações, pontos, experiências, trocas, ajuda | `decideTransition` (tasks.rules), `LedgerService.credit/debit/balance`, `@IdempotencyKey()`, `lockChild` |
+| 4 | Escola e notificações | Ocorrência que chega em `submitted` (em `OccurrencesService.act`) é o gancho do aviso "aguardando você" |
 
 ## Convenções (ADR-0019) e peças compartilhadas
 
-- Rota pt-BR plural kebab-case; campos JSON em inglês camelCase com os nomes do `@app/domain`; enums em pt-BR.
+- **Tudo em inglês no código**: nomes, rotas (plural, kebab-case: `/choice-groups`), campos JSON (camelCase), valores de enum (`in_progress`), códigos de erro (`NOT_FOUND`), comentários e nomes de teste. Só o texto que o usuário lê fica em pt-BR (mensagens de erro, validação, histórico) e os dados de exemplo (seed).
 - Lista = `{ items }`; paginada = `{ items, nextCursor }` (`pageQuerySchema`, `cursorWhere`, `toPage` em `common/http/pagination.ts`).
 - Instante ISO UTC; dia civil `YYYY-MM-DD` no fuso da família; horário `HH:MM` (`common/http/schemas.ts`).
 - Erro: só `AppError` (`common/errors`), com `code` da lista fechada `error-codes.ts`. O `ApiExceptionFilter` traduz
@@ -72,21 +72,21 @@ Prontos: `auth`, `familias`, `pontos` (extrato), `tarefas`. Divisão entre os qu
 
 - `@nestjs/authentication`: **toda rota é fechada por padrão** (guard global). Rota aberta leva `@Public()`.
 - Cadastro, entrar e renovar devolvem **só os tokens**: `{ tokenType: 'Bearer', accessToken, expiresIn, refreshToken }`.
-  Os dados do usuário vêm de uma segunda chamada, **`GET /auth/eu`** (o "user info"). Nunca devolva o usuário junto do token.
+  Os dados do usuário vêm de uma segunda chamada, **`GET /auth/me`** (o "user info"). Nunca devolva o usuário junto do token.
 - O JWT de acesso (15 min, `JWT_SECRET` com 32+ caracteres) leva só o identificador (`sub`) e o papel (`role`; a criança
   também `pairingId`). **Nada de nome, e-mail ou família no token**: `JwtAuth` recarrega o usuário do banco a cada requisição.
 - Refresh token de 30 dias, de uso único e com rotação; reuso revoga a família inteira de tokens. Fica no Postgres
   (`PrismaRefreshTokenStore`).
 - No controller: `@CurrentUser() user` (ou `@CurrentUser('familyId')`) e passe para o service, que filtra por ele.
-- Entrar é `POST` com 200. Senha errada e e-mail inexistente respondem igual (401 `CREDENCIAIS_INVALIDAS`).
+- Entrar é `POST` com 200. Senha errada e e-mail inexistente respondem igual (401 `INVALID_CREDENTIALS`).
 - Em teste, baixe o custo do hash: `overrideProvider(PasswordHasher).useValue(new PasswordHasher({ logN: 10 }))`
   (veja `test/helpers.ts`, que também tem `signUpFamily`, `childSession` e `deleteFamilies`).
 
 ## Papéis
 
-- `AuthUser` = `GuardianUser` (`role: 'responsavel'`) | `ChildUser` (`role: 'crianca'`, token do aparelho pareado).
+- `AuthUser` = `GuardianUser` (`role: 'guardian'`) | `ChildUser` (`role: 'child'`, token do aparelho pareado).
 - Sem `@Roles(...)`, a rota é **só de responsável** (`RolesInterceptor` global, 403 para a criança).
-  Rota da criança: `@Roles('responsavel', 'crianca')` e no service `childScope(user)` (ela só vê as linhas dela).
+  Rota da criança: `@Roles('guardian', 'child')` e no service `childScope(user)` (ela só vê as linhas dela).
 - Revogar o pareamento derruba o token da criança na requisição seguinte.
 
 ## Regras — inegociáveis
@@ -99,9 +99,9 @@ Prontos: `auth`, `familias`, `pontos` (extrato), `tarefas`. Divisão entre os qu
 3. **Aprovar, devolver, trocar pontos e pedir ajuda são transações** (`prisma.$transaction`).
    Nada de chamada HTTP ou fila dentro da transação.
 4. **Máquina de estados da ocorrência** segue o `docs/05-dominio.md`. Transição inválida = 409.
-5. **Não punitivo** ([ADR-0010](https://github.com/Guilhermeneves142/autonominhos-front/blob/main/docs/adr/0010-gamificacao-nao-punitiva.md)): `tentar_de_novo`
-   e `nao_realizada` não tiram pontos. Mensagens de erro e textos em pt-BR, tom gentil.
-6. **Enums e nomes iguais aos do front** (`@app/domain`): `agendada`, `em_andamento`, `responsavel`…
+5. **Não punitivo** ([ADR-0010](https://github.com/Guilhermeneves142/autonominhos-front/blob/main/docs/adr/0010-gamificacao-nao-punitiva.md)): `try_again`
+   e `missed` não tiram pontos. Mensagens de erro e textos em pt-BR, tom gentil.
+6. **Enums e nomes iguais aos do front** (`@app/domain`): `scheduled`, `in_progress`, `guardian`…
 7. **Controller fino:** valida (Zod), chama o service, devolve. Regra fica no service.
    Documente cada status de resposta (`@ApiOkResponse`, `@ApiConflictResponse`…).
 8. **Segredos só no `.env`** (veja `.env.example`). Nunca versionar `.env` nem logar senha ou token.
@@ -115,7 +115,7 @@ pnpm db:up              # Postgres no Docker
 pnpm db:migrate         # aplica migrations (e cria uma nova se o schema mudou: --name <nome>)
 pnpm db:seed            # Família Andrade (marina@exemplo.com / autonominhos123)
 pnpm start:dev          # http://localhost:3333 · docs em /docs
-pnpm novo:modulo <nome> --recurso <Recurso> --modelo <ModeloPrisma>
+pnpm new:module <nome> --resource <Resource> --model <PrismaModel>
 pnpm openapi            # regrava openapi.json (commite quando o contrato mudar)
 pnpm lint
 pnpm test               # unitários

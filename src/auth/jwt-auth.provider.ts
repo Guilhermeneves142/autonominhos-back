@@ -8,10 +8,10 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import type { AppClaims, AuthUser } from './auth.types.js';
 
 /**
- * Lê `Authorization: Bearer <jwt>` e carrega quem chama do banco a cada requisição.
- * - Responsável: `sub` = id do responsável (token sem `role` também é responsável).
- * - Criança: `sub` = id da criança e `pairingId`; o pareamento precisa estar ativo
- *   (revogar o aparelho derruba a sessão na próxima requisição).
+ * Reads `Authorization: Bearer <jwt>` and loads the caller from the database on every request.
+ * - Guardian: `sub` = guardian id (a token without `role` is also a guardian).
+ * - Child: `sub` = child id plus `pairingId`; the pairing must be active
+ *   (revoking the device ends the session on the next request).
  */
 @Injectable()
 export class JwtAuth extends JwtBearerProvider<AuthUser> {
@@ -28,7 +28,7 @@ export class JwtAuth extends JwtBearerProvider<AuthUser> {
   ): Promise<AuthUser | null> {
     if (!claims.sub) return null;
 
-    if (claims.role === 'crianca') {
+    if (claims.role === 'child') {
       if (!claims.pairingId) return null;
       const pairing = await this.prisma.devicePairing.findFirst({
         where: {
@@ -44,7 +44,7 @@ export class JwtAuth extends JwtBearerProvider<AuthUser> {
       });
       if (!pairing) return null;
       return {
-        role: 'crianca',
+        role: 'child',
         id: pairing.child.id,
         childId: pairing.child.id,
         familyId: pairing.child.familyId,
@@ -59,7 +59,7 @@ export class JwtAuth extends JwtBearerProvider<AuthUser> {
     });
     return guardian
       ? {
-          role: 'responsavel',
+          role: 'guardian',
           id: guardian.id,
           familyId: guardian.familyId,
           email: guardian.email,

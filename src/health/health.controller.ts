@@ -8,9 +8,9 @@ import { PrismaService } from '../prisma/prisma.service.js';
 
 const healthSchema = z
   .object({ status: z.literal('ok'), database: z.literal('up') })
-  .meta({ id: 'Saude' });
+  .meta({ id: 'Health' });
 
-@ApiTags('saude')
+@ApiTags('health')
 @Controller('health')
 export class HealthController {
   constructor(private readonly prisma: PrismaService) {}
@@ -18,7 +18,7 @@ export class HealthController {
   @Public()
   @Get()
   @ApiRoute({
-    summary: 'API e banco respondendo',
+    summary: 'API and database responding',
     response: healthSchema,
     public: true,
   })
@@ -27,7 +27,7 @@ export class HealthController {
       await this.prisma.$queryRaw`SELECT 1`;
     } catch {
       throw new AppError(
-        'SERVICO_INDISPONIVEL',
+        'SERVICE_UNAVAILABLE',
         'O banco de dados está fora do ar.',
         HttpStatus.SERVICE_UNAVAILABLE,
       );

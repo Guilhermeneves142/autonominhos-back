@@ -28,7 +28,7 @@
     "db:deploy": "prisma migrate deploy",
     "db:reset": "prisma migrate reset",
     "db:studio": "prisma studio",
-    "novo:modulo": "node scripts/novo-modulo.mjs",
+    "new:module": "node scripts/new-module.mjs",
     "openapi": "nest build && node dist/openapi.js",
     "db:seed": "prisma db seed"
   },

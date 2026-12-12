@@ -1,4 +1,4 @@
-# Postgres local para desenvolvimento: docker compose up -d
+# Local Postgres for development: docker compose up -d
 services:
   postgres:
     image: postgres:18-alpine

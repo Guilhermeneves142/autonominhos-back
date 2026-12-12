@@ -1,17 +1,17 @@
 /**
- * Quem está chamando a API (ADR-0005 e ADR-0019). Carregado do banco a cada requisição.
+ * Who is calling the API (ADR-0005 and ADR-0019). Loaded from the database on every request.
  *
- * - `responsavel`: adulto com e-mail e senha.
- * - `crianca`: aparelho pareado. O token só alcança as rotas marcadas com
- *   `@Roles('crianca')` e só os dados daquela criança.
+ * - `guardian`: an adult with e-mail and password.
+ * - `child`: a paired device. The token only reaches routes marked with
+ *   `@Roles('child')` and only that child's data.
  *
- * Nos controllers: `@CurrentUser() user: AuthUser` (ou `@CurrentUser('familyId')`).
- * Passe o `user` inteiro para o service quando a rota aceita os dois papéis.
+ * In controllers: `@CurrentUser() user: AuthUser` (or `@CurrentUser('familyId')`).
+ * Pass the whole `user` to the service when the route accepts both roles.
  */
-export type Role = 'responsavel' | 'crianca';
+export type Role = 'guardian' | 'child';
 
 export interface GuardianUser {
-  role: 'responsavel';
+  role: 'guardian';
   id: string;
   familyId: string;
   email: string;
@@ -19,19 +19,19 @@ export interface GuardianUser {
 }
 
 export interface ChildUser {
-  role: 'crianca';
-  /** Igual a `childId`: o `sub` do token é a criança. */
+  role: 'child';
+  /** Same as `childId`: the token's `sub` is the child. */
   id: string;
   childId: string;
   familyId: string;
   name: string;
-  /** Pareamento que emitiu o token: revogar o pareamento derruba a sessão. */
+  /** Pairing that issued the token: revoking the pairing ends the session. */
   pairingId: string;
 }
 
 export type AuthUser = GuardianUser | ChildUser;
 
-/** Claims próprias que vão no JWT de acesso (e seguem no refresh). */
+/** Custom claims that go in the access JWT (and carry over to the refresh token). */
 export interface AppClaims {
   role?: Role;
   pairingId?: string;

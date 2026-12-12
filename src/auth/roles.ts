@@ -13,18 +13,18 @@ import type { AuthUser, Role } from './auth.types.js';
 const ROLES_KEY = 'autonominhos:roles';
 
 /**
- * Papéis aceitos pela rota (ou pelo controller). Sem o decorator, só `responsavel`:
- * a criança só alcança o que for liberado de propósito.
+ * Roles accepted by the route (or controller). Without the decorator, only `guardian`:
+ * a child only reaches what is opened on purpose.
  *
- *   @Roles('responsavel', 'crianca')   // os dois
- *   @Roles('crianca')                  // só o aparelho da criança
+ *   @Roles('guardian', 'child')   // both
+ *   @Roles('child')               // only the child's device
  */
 export const Roles = (...roles: Role[]) => SetMetadata(ROLES_KEY, roles);
 
 /**
- * Confere o papel depois da autenticação. É um interceptor (e não um guard) de
- * propósito: interceptores rodam depois de TODOS os guards, então o usuário já
- * está resolvido, qualquer que seja a ordem dos módulos. Rota @Public() passa.
+ * Checks the role after authentication. It is an interceptor (not a guard) on
+ * purpose: interceptors run after ALL guards, so the user is already
+ * resolved whatever the module order. @Public() routes pass.
  */
 @Injectable()
 export class RolesInterceptor implements NestInterceptor {
@@ -39,10 +39,10 @@ export class RolesInterceptor implements NestInterceptor {
         const allowed = this.reflector.getAllAndOverride<Role[] | undefined>(
           ROLES_KEY,
           [context.getHandler(), context.getClass()],
-        ) ?? ['responsavel'];
+        ) ?? ['guardian'];
         if (!allowed.includes(user.role)) {
           throw AppError.forbidden(
-            user.role === 'crianca'
+            user.role === 'child'
               ? 'Essa parte é só para os responsáveis.'
               : 'Essa parte é só para o aparelho da criança.',
           );

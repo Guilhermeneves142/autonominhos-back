@@ -1,16 +1,16 @@
 # Checklist de "módulo pronto"
 
 Vale para todo módulo novo (convite e pareamento, aprovações, pontos, escola, notificações…).
-O gabarito é `src/tarefas`. O PR só entra com **todos** os itens marcados.
+O gabarito é `src/tasks`. O PR só entra com **todos** os itens marcados.
 
 ## Começar
 
 ```bash
-pnpm novo:modulo experiencias --recurso Experiencia --modelo Experience
+pnpm new:module experiences --resource Experience --model Experience
 ```
 
 Gera `src/<nome>/` (module, controller, service, schemas, responses, service.spec), `test/<nome>.e2e-spec.ts`
-e registra o módulo no `AppModule`. Depois troque todos os `TODO(modulo)` (o CI falha se sobrar algum).
+e registra o módulo no `AppModule`. Depois troque todos os `TODO(module)` (o CI falha se sobrar algum).
 
 ## Banco
 
@@ -23,7 +23,8 @@ e registra o módulo no `AppModule`. Depois troque todos os `TODO(modulo)` (o CI
 
 ## API (ADR-0019)
 
-- [ ] Rota em pt-BR, plural, kebab-case. Ação = `POST /<recurso>/:id/<verbo-no-infinitivo>` com `status: 200`.
+- [ ] Tudo em inglês no código (nomes, rotas, campos, enums, códigos de erro, comentários, nomes de teste). Só mensagens para o usuário ficam em pt-BR.
+- [ ] Rota plural, kebab-case (`/choice-groups`). Ação = `POST /<resource>/:id/<verb>` com `status: 200` (`/occurrences/:id/start`).
 - [ ] Campos (JSON e query) em inglês camelCase com os nomes do `@app/domain`; enums com os valores do domain.
 - [ ] Toda rota tem `@ApiRoute({ summary, response, errors })`, com os status que ela pode devolver.
 - [ ] Entrada validada com Zod (`@Body({ schema })`, `@Query({ schema })`, `@Param('id', idParam)`), schemas com `.meta({ id })`.

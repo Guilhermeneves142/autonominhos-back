@@ -1,49 +1,49 @@
 /**
- * Códigos de erro da API: lista FECHADA, publicada como enum no OpenAPI (o front faz `switch` tipado).
- * Precisa de um código novo? Acrescente aqui (com comentário) no mesmo PR do módulo.
+ * API error codes: a CLOSED list, published as an enum in OpenAPI (the front end does a typed `switch`).
+ * Need a new code? Add it here (with a comment) in the same PR as the module.
  */
 export const ERROR_CODES = [
-  // ----- genéricos (o filtro usa quando ninguém escolheu outro) -----
-  /** 400: corpo, query ou parâmetro fora do schema. `details` lista os campos. */
-  'VALIDACAO',
-  /** 401: sem token, token vencido ou inválido. */
-  'NAO_AUTENTICADO',
-  /** 403: logado, mas o papel não permite (ex.: token de criança em rota de responsável). */
-  'SEM_PERMISSAO',
-  /** 404: não existe, ou é de outra família (a API não diferencia). */
-  'NAO_ENCONTRADO',
-  /** 409: conflito com o estado atual. */
-  'CONFLITO',
-  /** 409: violação de unicidade (P2002). */
-  'JA_EXISTE',
-  /** 422: um id do corpo não existe nesta família (P2003 ou checagem do service). */
-  'REFERENCIA_INVALIDA',
-  /** 422: regra de negócio com entrada válida. Prefira um código específico abaixo. */
-  'REGRA_DE_NEGOCIO',
+  // ----- generic (the filter uses them when nobody picked another) -----
+  /** 400: body, query or parameter outside the schema. `details` lists the fields. */
+  'VALIDATION',
+  /** 401: no token, expired or invalid token. */
+  'UNAUTHENTICATED',
+  /** 403: logged in, but the role does not allow it (e.g. a child token on a guardian route). */
+  'FORBIDDEN',
+  /** 404: does not exist, or belongs to another family (the API does not tell them apart). */
+  'NOT_FOUND',
+  /** 409: conflict with the current state. */
+  'CONFLICT',
+  /** 409: uniqueness violation (P2002). */
+  'ALREADY_EXISTS',
+  /** 422: an id in the body does not exist in this family (P2003 or a service check). */
+  'INVALID_REFERENCE',
+  /** 422: business rule with valid input. Prefer a specific code below. */
+  'BUSINESS_RULE',
   /** 413 */
-  'CORPO_GRANDE_DEMAIS',
+  'PAYLOAD_TOO_LARGE',
   /** 429 */
-  'MUITAS_REQUISICOES',
+  'TOO_MANY_REQUESTS',
   /** 500 */
-  'ERRO_INTERNO',
+  'INTERNAL_ERROR',
   /** 503 */
-  'SERVICO_INDISPONIVEL',
+  'SERVICE_UNAVAILABLE',
 
   // ----- auth -----
-  /** 401: e-mail ou senha errados (resposta igual para os dois casos). */
-  'CREDENCIAIS_INVALIDAS',
+  /** 401: wrong e-mail or password (same answer for both cases). */
+  'INVALID_CREDENTIALS',
 
-  // ----- tarefas -----
-  /** 409: a ocorrência não aceita essa ação no estado atual (máquina de estados). */
-  'TRANSICAO_INVALIDA',
-  /** 422: já existe outra opção escolhida no bloco "Eu escolho" neste dia (R6). */
-  'ESCOLHA_JA_FEITA',
-  /** 422: ação de criança fora do dia (ocorrência de outro dia que não hoje). */
-  'FORA_DO_DIA',
+  // ----- tasks -----
+  /** 409: the occurrence does not accept this action in its current state (state machine). */
+  'INVALID_TRANSITION',
+  /** 422: another option was already chosen in the "Eu escolho" block today (R6). */
+  'CHOICE_ALREADY_MADE',
+  /** 422: child action outside the day (an occurrence from a day other than today). */
+  'NOT_TODAY',
 
-  // ----- pontos (o dev do módulo 3 completa) -----
-  /** 422: saldo menor que o custo (R2). */
-  'SALDO_INSUFICIENTE',
+  // ----- points (the module 3 dev fills this in) -----
+  /** 422: balance lower than the cost (R2). */
+  'INSUFFICIENT_BALANCE',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

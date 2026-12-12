@@ -18,11 +18,11 @@ export class AuthService {
     private readonly tokens: TokenService,
   ) {}
 
-  /** Cria a família e o primeiro responsável e já devolve os tokens (dados do usuário: GET /auth/eu). */
+  /** Creates the family and the first guardian and already returns the tokens (user data: GET /auth/me). */
   async signUp(input: SignUpInput): Promise<TokenPairResponse> {
     const passwordHash = await this.hasher.hash(input.password);
     try {
-      // Insere e trata a violação de unicidade: consultar antes abriria uma corrida.
+      // Insert and handle the uniqueness violation: checking first would open a race.
       const guardian = await this.prisma.$transaction(async (tx) => {
         const family = await tx.family.create({
           data: {
@@ -48,7 +48,7 @@ export class AuthService {
         error.code === 'P2002'
       ) {
         throw AppError.conflict(
-          'JA_EXISTE',
+          'ALREADY_EXISTS',
           'Já existe uma conta com esse e-mail.',
         );
       }
@@ -61,11 +61,11 @@ export class AuthService {
       where: { email: input.email },
       select: { id: true, passwordHash: true },
     });
-    // Sem conta, verify() confere um hash falso: o tempo não revela quais e-mails existem.
+    // Without an account, verify() checks a fake hash: timing does not reveal which e-mails exist.
     const valid = await this.hasher.verify(input.password, found?.passwordHash);
     if (!valid || !found) {
       throw new AppError(
-        'CREDENCIAIS_INVALIDAS',
+        'INVALID_CREDENTIALS',
         'E-mail ou senha incorretos.',
         HttpStatus.UNAUTHORIZED,
       );
@@ -80,14 +80,14 @@ export class AuthService {
   }
 
   /**
-   * Sessão do aparelho da criança (ADR-0005). Chamado pelo pareamento (módulo 1) depois
-   * de marcar o pareamento como `pairedAt`. O token só vale enquanto o pareamento não for revogado.
+   * Session of the child's device (ADR-0005). Called by pairing (module 1) after
+   * marking the pairing as `pairedAt`. The token is only valid while the pairing is not revoked.
    */
   async issueChildTokens(
     childId: string,
     pairingId: string,
   ): Promise<TokenPairResponse> {
-    const claims: AppClaims = { role: 'crianca', pairingId };
+    const claims: AppClaims = { role: 'child', pairingId };
     return toTokenPairResponse(
       await this.tokens.issue(childId, {
         claims: { ...claims },
@@ -104,9 +104,9 @@ export class AuthService {
     await this.tokens.revoke(refreshToken);
   }
 
-  /** Só o id vai no token (`sub`); nome, e-mail e família ficam no banco e saem em GET /auth/eu. */
+  /** Only the id goes in the token (`sub`); name, e-mail and family stay in the database and come out of GET /auth/me. */
   private async session(guardianId: string): Promise<TokenPairResponse> {
-    const claims: AppClaims = { role: 'responsavel' };
+    const claims: AppClaims = { role: 'guardian' };
     const tokens = await this.tokens.issue(guardianId, {
       method: 'password',
       claims: { ...claims },

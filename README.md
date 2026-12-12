@@ -43,18 +43,18 @@ e no [`openapi.json`](openapi.json) (versionado; o front gera os tipos dele). Co
 | Rota | O que faz |
 |---|---|
 | `GET /health` (aberta) | API e banco respondendo |
-| `POST /auth/cadastro` (aberta) | Cria a família e o primeiro responsável; devolve só os tokens |
-| `POST /auth/entrar` (aberta) | Login por e-mail e senha; devolve só os tokens (`tokenType`, `accessToken`, `expiresIn`, `refreshToken`) |
-| `POST /auth/renovar` (aberta) | Troca o refresh token por um par novo (uso único) |
-| `POST /auth/sair` (aberta) | Encerra a sessão do aparelho |
-| `GET /auth/eu` (também criança) | Dados de quem está logado (`role`: `responsavel` ou `crianca`): chame depois de entrar |
-| `GET/PATCH /familia` | Família com responsáveis e crianças; muda nome e fuso |
-| `GET/POST /criancas`, `GET/PATCH/DELETE /criancas/:id` | Crianças da família |
-| `GET/POST /tarefas`, `GET/PATCH/DELETE /tarefas/:id` | Modelos de tarefa (apagar = arquivar) |
-| `GET/POST /blocos-de-escolha`, `PATCH/DELETE /blocos-de-escolha/:id` | Blocos "Eu escolho" (R6) |
-| `GET /criancas/:childId/agenda` (também criança) | Ocorrências de um intervalo (`from`, `to`, máx. 31 dias) |
-| `GET/PATCH /ocorrencias/:id` (também criança) | Uma ocorrência; marcar passos e ordem |
-| `POST /ocorrencias/:id/{iniciar,pausar,retomar,terminar,tentar-novamente}` (também criança) | Máquina de estados |
+| `POST /auth/sign-up` (aberta) | Cria a família e o primeiro responsável; devolve só os tokens |
+| `POST /auth/sign-in` (aberta) | Login por e-mail e senha; devolve só os tokens (`tokenType`, `accessToken`, `expiresIn`, `refreshToken`) |
+| `POST /auth/refresh` (aberta) | Troca o refresh token por um par novo (uso único) |
+| `POST /auth/sign-out` (aberta) | Encerra a sessão do aparelho |
+| `GET /auth/me` (também criança) | Dados de quem está logado (`role`: `guardian` ou `child`): chame depois de entrar |
+| `GET/PATCH /family` | Família com responsáveis e crianças; muda nome e fuso |
+| `GET/POST /children`, `GET/PATCH/DELETE /children/:id` | Crianças da família |
+| `GET/POST /tasks`, `GET/PATCH/DELETE /tasks/:id` | Modelos de tarefa (apagar = arquivar) |
+| `GET/POST /choice-groups`, `PATCH/DELETE /choice-groups/:id` | Blocos "Eu escolho" (R6) |
+| `GET /children/:childId/agenda` (também criança) | Ocorrências de um intervalo (`from`, `to`, máx. 31 dias) |
+| `GET/PATCH /occurrences/:id` (também criança) | Uma ocorrência; marcar passos e ordem |
+| `POST /occurrences/:id/{start,pause,resume,finish,try-again}` (também criança) | Máquina de estados |
 
 Erros sempre como `{ statusCode, code, message, details? }`, com `code` de uma lista fechada e `message` em pt-BR.
 Registro de outra família responde 404.
@@ -78,10 +78,10 @@ Detalhes do modelo (família em toda tabela, fuso, ocorrências sob demanda, sof
 ## Módulo novo
 
 ```bash
-pnpm novo:modulo experiencias --recurso Experiencia --modelo Experience
+pnpm new:module experiences --resource Experience --model Experience
 ```
 
-Gera controller, service, schemas, respostas e testes no padrão do `src/tarefas` (o gabarito).
+Gera controller, service, schemas, respostas e testes no padrão do `src/tasks` (o gabarito).
 Siga o [checklist de módulo pronto](docs/checklist-modulo.md).
 
 ## Testes e CI

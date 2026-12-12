@@ -26,11 +26,12 @@ export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
   @Public()
-  @Post('cadastro')
+  @Post('sign-up')
   @ApiRoute({
-    summary: 'Cria a família e o primeiro responsável; já devolve os tokens',
+    summary:
+      'Creates the family and the first guardian; returns the tokens right away',
     description:
-      'Os dados do usuário não vêm aqui: chame GET /auth/eu com o token de acesso.',
+      'User data does not come back here: call GET /auth/me with the access token.',
     status: 201,
     response: tokenPairSchema,
     errors: [400, 409],
@@ -42,14 +43,14 @@ export class AuthController {
     return this.auth.signUp(body);
   }
 
-  /** Entrar não cria nada: 200, não 201. */
+  /** Signing in creates nothing: 200, not 201. */
   @Public()
-  @Post('entrar')
+  @Post('sign-in')
   @ApiRoute({
-    summary: 'Login do responsável por e-mail e senha',
+    summary: 'Guardian sign-in with e-mail and password',
     description:
-      'Devolve só os tokens. O JWT de acesso carrega o id do usuário (`sub`) e o papel (`role`); ' +
-      'nome, e-mail e família vêm de GET /auth/eu.',
+      'Returns only the tokens. The access JWT carries the user id (`sub`) and the role (`role`); ' +
+      'name, e-mail and family come from GET /auth/me.',
     status: 200,
     response: tokenPairSchema,
     errors: [400, 401],
@@ -62,9 +63,10 @@ export class AuthController {
   }
 
   @Public()
-  @Post('renovar')
+  @Post('refresh')
   @ApiRoute({
-    summary: 'Troca o refresh token por um par novo (o antigo deixa de valer)',
+    summary:
+      'Exchanges the refresh token for a new pair (the old one stops working)',
     status: 200,
     response: tokenPairSchema,
     errors: [400, 401],
@@ -77,9 +79,9 @@ export class AuthController {
   }
 
   @Public()
-  @Post('sair')
+  @Post('sign-out')
   @ApiRoute({
-    summary: 'Encerra a sessão deste aparelho',
+    summary: "Ends this device's session",
     status: 204,
     errors: [400],
     public: true,
@@ -88,13 +90,13 @@ export class AuthController {
     return this.auth.signOut(body.refreshToken);
   }
 
-  @Get('eu')
-  @Roles('responsavel', 'crianca')
+  @Get('me')
+  @Roles('guardian', 'child')
   @ApiBearerAuth()
   @ApiRoute({
-    summary: 'Dados de quem está logado (responsável ou criança)',
+    summary: 'Data of whoever is signed in (guardian or child)',
     description:
-      'O "user info": chame logo depois de entrar, cadastrar ou parear o aparelho.',
+      'The "user info": call it right after signing in, signing up or pairing the device.',
     response: authUserSchema,
   })
   me(@CurrentUser() user: AuthUser) {

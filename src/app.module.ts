@@ -3,11 +3,11 @@ import { ConfigModule } from '@nestjs/config';
 import { AuthModule } from './auth/auth.module.js';
 import { TimeModule } from './common/time/time.module.js';
 import { envSchema } from './config/env.js';
-import { FamiliasModule } from './familias/familias.module.js';
+import { FamiliesModule } from './families/families.module.js';
 import { HealthModule } from './health/health.module.js';
-import { PontosModule } from './pontos/pontos.module.js';
+import { PointsModule } from './points/points.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
-import { TarefasModule } from './tarefas/tarefas.module.js';
+import { TasksModule } from './tasks/tasks.module.js';
 
 @Module({
   imports: [
@@ -15,11 +15,11 @@ import { TarefasModule } from './tarefas/tarefas.module.js';
     PrismaModule,
     TimeModule,
     AuthModule,
-    FamiliasModule,
-    PontosModule,
-    TarefasModule,
+    FamiliesModule,
+    PointsModule,
+    TasksModule,
     HealthModule,
-    // módulos de feature entram aqui (pnpm novo:modulo <nome> lembra de registrar)
+    // feature modules go here (pnpm new:module <name> registers them for you)
   ],
 })
 export class AppModule {}

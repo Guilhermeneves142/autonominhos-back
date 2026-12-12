@@ -1,21 +1,21 @@
 import { z } from 'zod';
 
-/** Blocos de schema reutilizados por todos os módulos (entrada e saída). */
+/** Schema building blocks reused by every module (input and output). */
 
 export const uuidSchema = z.uuid('Use um identificador válido');
 
-/** Instante: ISO 8601 em UTC, com `Z` ("2026-12-11T13:00:00.000Z"). */
+/** Instant: ISO 8601 in UTC, with `Z` ("2026-12-11T13:00:00.000Z"). */
 export const instantSchema = z.iso.datetime();
 
-/** Dia civil no fuso da família: "YYYY-MM-DD". */
+/** Civil day in the family's time zone: "YYYY-MM-DD". */
 export const civilDateSchema = z.iso.date('Use a data no formato AAAA-MM-DD');
 
-/** Horário local: "HH:MM" (24 h). */
+/** Local time: "HH:MM" (24 h). */
 export const timeSchema = z
   .string()
   .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use o horário no formato HH:MM');
 
-/** Fuso IANA ("America/Sao_Paulo"). */
+/** IANA time zone ("America/Sao_Paulo"). */
 export const timezoneSchema = z
   .string()
   .refine(
@@ -23,13 +23,13 @@ export const timezoneSchema = z
     'Fuso horário desconhecido',
   );
 
-/** Nome do ícone Lucide (IconName no front). */
+/** Lucide icon name (IconName in the front end). */
 export const iconSchema = z.string().trim().min(1).max(40);
 
-/** `?algo=true|false` na query: z.coerce.boolean() transformaria "false" em true. */
+/** `?something=true|false` in the query: z.coerce.boolean() would turn "false" into true. */
 export const queryBoolean = z.stringbool();
 
-/** PATCH: exige ao menos um campo. */
+/** PATCH: requires at least one field. */
 export function atLeastOneField<T extends z.core.$ZodLooseShape>(
   schema: z.ZodObject<T>,
 ) {
@@ -38,5 +38,5 @@ export function atLeastOneField<T extends z.core.$ZodLooseShape>(
   });
 }
 
-/** Parâmetro `:id` das rotas. */
+/** The routes' `:id` parameter. */
 export const idParam = { schema: uuidSchema } as const;

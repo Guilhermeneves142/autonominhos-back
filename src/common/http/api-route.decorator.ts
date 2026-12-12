@@ -6,36 +6,36 @@ import { errorResponseSchema } from '../errors/error-response.js';
 type ErrorStatus = 400 | 401 | 403 | 404 | 409 | 422;
 
 const ERROR_TEXT: Record<ErrorStatus, string> = {
-  400: 'Dados fora do formato (VALIDACAO, com `details`)',
-  401: 'Sem login ou sessão vencida',
-  403: 'O papel do usuário não permite esta rota',
-  404: 'Não existe, ou é de outra família',
-  409: 'Conflito com o estado atual',
-  422: 'Regra de negócio impediu a ação',
+  400: 'Data outside the expected format (VALIDATION, with `details`)',
+  401: 'Not signed in, or the session expired',
+  403: "The user's role does not allow this route",
+  404: 'Does not exist, or belongs to another family',
+  409: 'Conflicts with the current state',
+  422: 'A business rule prevented the action',
 };
 
 export interface ApiRouteOptions {
-  /** Uma frase em pt-BR: aparece no /docs e no tipo gerado do front. */
+  /** One sentence: it shows up in /docs and in the front end's generated type. */
   summary: string;
   description?: string;
-  /** Status de sucesso. Padrão: 200 (201 em @Post sem `status`). 204 = sem corpo. */
+  /** Success status. Default: 200 (201 on @Post without `status`). 204 = no body. */
   status?: 200 | 201 | 204;
-  /** Schema Zod da resposta de sucesso (obrigatório, salvo 204). */
+  /** Zod schema of the success response (required, except for 204). */
   response?: z.ZodType;
-  /** Erros possíveis além do 401 (que já entra sozinho, salvo `public`). */
+  /** Possible errors besides 401 (which is added on its own, unless `public`). */
   errors?: ErrorStatus[];
-  /** Rota aberta (@Public()): não documenta 401. */
+  /** Open route (@Public()): does not document 401. */
   public?: boolean;
 }
 
 /**
- * Documentação padrão de uma rota (ADR-0019). Use em TODA rota, no lugar de
- * @ApiOperation/@ApiOkResponse/@HttpCode soltos:
+ * Standard documentation of a route (ADR-0019). Use it on EVERY route, instead of loose
+ * @ApiOperation/@ApiOkResponse/@HttpCode:
  *
- *   @Post(':id/iniciar')
- *   @ApiRoute({ summary: 'Criança começa a tarefa', status: 200, response: occurrenceResponseSchema, errors: [404, 409] })
+ *   @Post(':id/start')
+ *   @ApiRoute({ summary: 'Child starts the task', status: 200, response: occurrenceResponseSchema, errors: [404, 409] })
  *
- * O status informado também vira o @HttpCode da rota.
+ * The given status also becomes the route's @HttpCode.
  */
 export function ApiRoute(options: ApiRouteOptions): MethodDecorator {
   const decorators: (MethodDecorator | ClassDecorator)[] = [
@@ -49,17 +49,17 @@ export function ApiRoute(options: ApiRouteOptions): MethodDecorator {
 
   if (status === 204) {
     decorators.push(
-      ApiResponse({ status: 204, description: 'Feito (sem corpo)' }),
+      ApiResponse({ status: 204, description: 'Done (no body)' }),
     );
   } else {
     if (!options.response)
       throw new Error(
-        `ApiRoute("${options.summary}"): informe o schema de resposta`,
+        `ApiRoute("${options.summary}"): provide the response schema`,
       );
     decorators.push(
       ApiResponse({
         status,
-        description: 'Sucesso',
+        description: 'Success',
         standardSchema: options.response,
       }),
     );

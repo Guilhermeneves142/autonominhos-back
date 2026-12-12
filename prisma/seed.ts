@@ -1,10 +1,10 @@
-// Seed de desenvolvimento: a "Família Andrade", igual aos dados de exemplo do front
-// (packages/domain/src/mocks.ts no autonominhos-front), com a semana atual já "vivida".
+// Development seed: the "Família Andrade", identical to the sample data of the front end
+// (packages/domain/src/mocks.ts in autonominhos-front), with the current week already "lived".
 //
-//   pnpm db:seed        (ou: npx prisma db seed)
+//   pnpm db:seed        (or: npx prisma db seed)
 //
-// Idempotente: apaga a família do seed (pelos e-mails abaixo) e cria de novo.
-// Logins: marina@exemplo.com e rafael@exemplo.com, senha "autonominhos123". PIN do adulto: 1234.
+// Idempotent: deletes the seed family (found by the e-mails below) and creates it again.
+// Logins: marina@exemplo.com and rafael@exemplo.com, password "autonominhos123". Adult PIN: 1234.
 import { createHash, randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { PasswordHasher } from '@nestjs/authentication';
@@ -31,20 +31,20 @@ export const SEED_PASSWORD = 'autonominhos123';
 const TIMEZONE = 'America/Sao_Paulo';
 const EMAILS = ['marina@exemplo.com', 'rafael@exemplo.com'];
 
-/** Habilidades padrão criadas pela migration 20261211120000_modelo_final. */
+/** Default skills created by the migration 20261211120000_modelo_final. */
 const SKILL = {
   auto: '00000000-0000-7000-8000-000000000001',
   org: '00000000-0000-7000-8000-000000000002',
-  estudo: '00000000-0000-7000-8000-000000000003',
-  casa: '00000000-0000-7000-8000-000000000004',
+  study: '00000000-0000-7000-8000-000000000003',
+  home: '00000000-0000-7000-8000-000000000004',
   leitura: '00000000-0000-7000-8000-000000000005',
 } as const;
 
-// ---------- utilitários ----------
+// ---------- helpers ----------
 
 /**
- * uuid v7 com o instante do registro (como os ids do banco): a paginação por cursor
- * ordena por id, então um lançamento da semana passada precisa de id "da semana passada".
+ * uuid v7 with the record's instant (like the database ids): cursor pagination
+ * orders by id, so an entry from last week needs a "last week" id.
  */
 function uuidv7(at: Date = new Date()): string {
   const bytes = randomBytes(16);
@@ -55,7 +55,7 @@ function uuidv7(at: Date = new Date()): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
-/** Data civil e hora no fuso da família. */
+/** Civil date and hour in the family's time zone. */
 function localNow(now: Date) {
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat('en-CA', {
@@ -82,7 +82,7 @@ function addDays(civil: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 const weekday = (civil: string) => dbDate(civil).getUTCDay();
-/** Instante de um horário local (São Paulo é UTC-3, sem horário de verão). */
+/** Instant of a local time (São Paulo is UTC-3, no daylight saving time). */
 const at = (civil: string, time: string) =>
   new Date(`${civil}T${time}:00-03:00`);
 const minutesAgo = (now: Date, min: number) =>
@@ -120,7 +120,7 @@ async function main(): Promise<void> {
   const passwordHash = await hasher.hash(SEED_PASSWORD);
   const pinHash = await hasher.hash('1234');
 
-  // ----- família, responsáveis, convite -----
+  // ----- family, guardians, invite -----
   const family = await prisma.family.create({
     data: {
       name: 'Família Andrade',
@@ -153,7 +153,7 @@ async function main(): Promise<void> {
     },
   });
 
-  // ----- crianças, preferências, aparelhos -----
+  // ----- children, preferences, devices -----
   const year = Number(today.slice(0, 4));
   const child = (
     name: string,
@@ -176,7 +176,7 @@ async function main(): Promise<void> {
     });
   const lia = await child('Lia', 7, '2º ano · Fund. I', 'Cat', '#ffc93c', {
     fontLevel: 3,
-    complexity: 'simples',
+    complexity: 'simple',
   });
   const theo = await child(
     'Theo',
@@ -192,7 +192,7 @@ async function main(): Promise<void> {
     '1º ano · Médio técnico',
     'Bird',
     '#8b7be0',
-    { theme: 'escuro' },
+    { theme: 'dark' },
   );
   const kids = { L: lia.id, T: theo.id, B: bia.id };
 
@@ -213,7 +213,7 @@ async function main(): Promise<void> {
     });
   }
 
-  // ----- modelos de tarefa (os 12 do mock) -----
+  // ----- task templates (the 12 from the mock) -----
   const group = await prisma.choiceGroup.create({
     data: { familyId, title: 'Escolha sua atividade da tarde' },
   });
@@ -221,7 +221,7 @@ async function main(): Promise<void> {
     {
       title: 'Escovar os dentes',
       icon: 'Sparkles',
-      category: 'autocuidado',
+      category: 'self_care',
       steps: steps(
         'Pegar a escova',
         'Colocar pasta (um grão de ervilha)',
@@ -229,7 +229,7 @@ async function main(): Promise<void> {
         'Enxaguar e guardar',
       ),
       weekdays: EVERYDAY,
-      period: 'manha',
+      period: 'morning',
       time: '07:00',
       estimatedMinutes: 3,
       confirmationLevel: 'auto',
@@ -240,28 +240,28 @@ async function main(): Promise<void> {
     {
       title: 'Arrumar a cama',
       icon: 'BedDouble',
-      category: 'casa',
+      category: 'home',
       steps: steps(
         'Esticar o lençol',
         'Arrumar o travesseiro',
         'Dobrar a coberta',
       ),
       weekdays: WEEKDAYS,
-      period: 'manha',
+      period: 'morning',
       time: '07:10',
       estimatedMinutes: 5,
-      confirmationLevel: 'foto',
+      confirmationLevel: 'photo',
       points: 10,
-      skillId: SKILL.casa,
+      skillId: SKILL.home,
       children: ['L', 'T', 'B'],
     },
     {
       title: 'Tomar café da manhã',
       icon: 'Croissant',
-      category: 'saude',
+      category: 'health',
       steps: [],
       weekdays: WEEKDAYS,
-      period: 'manha',
+      period: 'morning',
       time: '07:20',
       estimatedMinutes: 15,
       confirmationLevel: 'auto',
@@ -272,7 +272,7 @@ async function main(): Promise<void> {
     {
       title: 'Lição de casa',
       icon: 'Pencil',
-      category: 'estudo',
+      category: 'study',
       steps: steps(
         'Abrir a agenda e ver a lição',
         'Separar o material',
@@ -280,25 +280,25 @@ async function main(): Promise<void> {
         'Guardar tudo na mochila',
       ),
       weekdays: WEEKDAYS,
-      period: 'tarde',
+      period: 'afternoon',
       time: '15:00',
       estimatedMinutes: 30,
-      confirmationLevel: 'responsavel',
+      confirmationLevel: 'guardian',
       points: 20,
-      skillId: SKILL.estudo,
+      skillId: SKILL.study,
       children: ['L', 'T'],
     },
     {
       title: 'Ler um livrinho',
       icon: 'BookOpen',
-      category: 'estudo',
+      category: 'study',
       steps: steps(
         'Escolher o livro',
         'Ler 10 páginas',
         'Contar para alguém o que leu',
       ),
       weekdays: WEEKDAYS,
-      period: 'tarde',
+      period: 'afternoon',
       time: '16:00',
       estimatedMinutes: 15,
       confirmationLevel: 'auto',
@@ -310,10 +310,10 @@ async function main(): Promise<void> {
     {
       title: 'Montar quebra-cabeça',
       icon: 'Puzzle',
-      category: 'familia',
+      category: 'family',
       steps: steps('Separar as bordas', 'Montar a moldura', 'Completar o meio'),
       weekdays: WEEKDAYS,
-      period: 'tarde',
+      period: 'afternoon',
       time: '16:00',
       estimatedMinutes: 20,
       confirmationLevel: 'auto',
@@ -325,72 +325,72 @@ async function main(): Promise<void> {
     {
       title: 'Regar as plantas',
       icon: 'Sprout',
-      category: 'casa',
+      category: 'home',
       steps: steps('Encher o regador', 'Regar cada vaso', 'Guardar o regador'),
       weekdays: WEEKDAYS,
-      period: 'tarde',
+      period: 'afternoon',
       time: '16:00',
       estimatedMinutes: 10,
-      confirmationLevel: 'foto',
+      confirmationLevel: 'photo',
       points: 10,
-      skillId: SKILL.casa,
+      skillId: SKILL.home,
       children: ['L'],
       choice: true,
     },
     {
       title: 'Estudar para a prova',
       icon: 'Brain',
-      category: 'estudo',
+      category: 'study',
       steps: steps(
         'Revisar o caderno',
         'Fazer 5 exercícios',
         'Anotar dúvidas para o professor',
       ),
       weekdays: WEEKDAYS,
-      period: 'tarde',
+      period: 'afternoon',
       time: '17:00',
       estimatedMinutes: 40,
-      confirmationLevel: 'responsavel',
+      confirmationLevel: 'guardian',
       points: 25,
-      skillId: SKILL.estudo,
+      skillId: SKILL.study,
       children: ['T', 'B'],
     },
     {
       title: 'Projeto do curso técnico',
       icon: 'Laptop',
-      category: 'estudo',
+      category: 'study',
       steps: steps(
         'Abrir o repositório',
         'Avançar uma funcionalidade',
         'Fazer commit com mensagem clara',
       ),
       weekdays: [1, 3, 5],
-      period: 'noite',
+      period: 'evening',
       time: '19:30',
       estimatedMinutes: 60,
       confirmationLevel: 'auto',
       points: 25,
-      skillId: SKILL.estudo,
+      skillId: SKILL.study,
       children: ['B'],
     },
     {
       title: 'Lavar a louça do jantar',
       icon: 'Utensils',
-      category: 'casa',
+      category: 'home',
       steps: steps('Tirar os restos', 'Lavar', 'Secar e guardar'),
       weekdays: [1, 3, 5],
-      period: 'noite',
+      period: 'evening',
       time: '20:00',
       estimatedMinutes: 20,
-      confirmationLevel: 'responsavel',
+      confirmationLevel: 'guardian',
       points: 20,
-      skillId: SKILL.casa,
+      skillId: SKILL.home,
       children: ['B', 'T'],
     },
     {
       title: 'Arrumar a mochila',
       icon: 'Backpack',
-      category: 'organizacao',
+      category: 'organization',
       steps: steps(
         'Ver o horário de amanhã',
         'Colocar os cadernos certos',
@@ -398,10 +398,10 @@ async function main(): Promise<void> {
         'Deixar a mochila na porta',
       ),
       weekdays: [0, 1, 2, 3, 4],
-      period: 'noite',
+      period: 'evening',
       time: '20:00',
       estimatedMinutes: 10,
-      confirmationLevel: 'responsavel',
+      confirmationLevel: 'guardian',
       points: 15,
       skillId: SKILL.org,
       children: ['L', 'T'],
@@ -409,10 +409,10 @@ async function main(): Promise<void> {
     {
       title: 'Banho e pijama',
       icon: 'Bath',
-      category: 'autocuidado',
+      category: 'self_care',
       steps: steps('Separar o pijama', 'Tomar banho', 'Pendurar a toalha'),
       weekdays: EVERYDAY,
-      period: 'noite',
+      period: 'evening',
       time: '20:30',
       estimatedMinutes: 20,
       confirmationLevel: 'auto',
@@ -443,7 +443,7 @@ async function main(): Promise<void> {
     createdTemplates.push({ ...t, id: row.id });
   }
 
-  // ----- ocorrências da semana (mesma lógica do mock) -----
+  // ----- this week's occurrences (same logic as the mock) -----
   type Occ = {
     id: string;
     templateId: string;
@@ -460,17 +460,16 @@ async function main(): Promise<void> {
     for (const t of createdTemplates) {
       if (!t.weekdays.includes(weekday(date))) continue;
       for (const k of t.children) {
-        let status: TaskStatus = 'agendada';
+        let status: TaskStatus = 'scheduled';
         if (isPast) {
           const hash = (t.title.length + i + kids[k].length) % 7;
-          status = hash === 0 ? 'nao_realizada' : 'concluida';
-          if (t.choice && t.title !== 'Ler um livrinho')
-            status = 'nao_realizada';
+          status = hash === 0 ? 'missed' : 'completed';
+          if (t.choice && t.title !== 'Ler um livrinho') status = 'missed';
         } else if (isToday) {
           const h = Number(t.time.slice(0, 2));
-          if (t.choice) status = 'agendada';
+          if (t.choice) status = 'scheduled';
           else if (h < nowHour - 1)
-            status = t.confirmationLevel === 'auto' ? 'concluida' : 'enviada';
+            status = t.confirmationLevel === 'auto' ? 'completed' : 'submitted';
         }
         occurrences.push({
           id: uuidv7(at(date, t.time)),
@@ -483,12 +482,12 @@ async function main(): Promise<void> {
       }
     }
   }
-  // Garante itens na fila de confirmação para a demo.
+  // Makes sure there are items in the confirmation queue for the demo.
   const sent = (title: string, k: 'L' | 'T' | 'B') => {
     const o = occurrences.find(
       (x) => x.date === today && x.t.title === title && x.childId === kids[k],
     );
-    if (o) o.status = 'enviada';
+    if (o) o.status = 'submitted';
   };
   sent('Arrumar a cama', 'L');
   sent('Arrumar a cama', 'T');
@@ -497,12 +496,12 @@ async function main(): Promise<void> {
   if (nowHour >= 8) {
     for (const o of occurrences)
       if (o.date === today && o.t.title === 'Escovar os dentes')
-        o.status = 'concluida';
+        o.status = 'completed';
   }
 
   await prisma.taskOccurrence.createMany({
     data: occurrences.map((o) => {
-      const done = o.status === 'concluida' || o.status === 'enviada';
+      const done = o.status === 'completed' || o.status === 'submitted';
       const finishedAt =
         o.date === today ? minutesAgo(now, 40) : at(o.date, o.t.time);
       return {
@@ -514,25 +513,25 @@ async function main(): Promise<void> {
         status: o.status,
         completedSteps: done ? o.t.steps.map((s) => s.id) : [],
         evidencePath:
-          o.status === 'enviada' && o.t.confirmationLevel === 'foto'
+          o.status === 'submitted' && o.t.confirmationLevel === 'photo'
             ? 'exemplos/foto-cama.jpg'
             : null,
         startedAt: done ? minutesAgo(finishedAt, o.t.estimatedMinutes) : null,
         submittedAt: done ? finishedAt : null,
-        completedAt: o.status === 'concluida' ? finishedAt : null,
+        completedAt: o.status === 'completed' ? finishedAt : null,
       };
     }),
   });
 
-  // ----- aprovações e extrato -----
-  const concluded = occurrences.filter((o) => o.status === 'concluida');
+  // ----- approvals and ledger -----
+  const concluded = occurrences.filter((o) => o.status === 'completed');
   const approvals = concluded.filter((o) => o.t.confirmationLevel !== 'auto');
   await prisma.approval.createMany({
     data: approvals.map((o, i) => ({
       familyId,
       occurrenceId: o.id,
       guardianId: i % 3 === 0 ? rafael.id : marina.id,
-      decision: 'aprovada' as const,
+      decision: 'approved' as const,
       createdAt: at(o.date, `21:${String(10 + (i % 40)).padStart(2, '0')}`),
     })),
   });
@@ -549,7 +548,7 @@ async function main(): Promise<void> {
     amount: p.amount,
     reason: 'bonus',
     refId: uuidv7(lastWeek),
-    actorKind: 'responsavel',
+    actorKind: 'guardian',
     actorId: p.by,
     note: 'Pontos de boas-vindas',
     createdAt: lastWeek,
@@ -562,15 +561,15 @@ async function main(): Promise<void> {
       familyId,
       childId: o.childId,
       amount: o.t.points,
-      reason: 'tarefa',
+      reason: 'task',
       refId: o.id,
-      actorKind: approval ? 'responsavel' : 'crianca',
+      actorKind: approval ? 'guardian' : 'child',
       actorId: approval ? marina.id : o.childId,
       createdAt: when,
     });
   }
 
-  // ----- experiências e troca -----
+  // ----- experiences and redemption -----
   const experience = (
     title: string,
     icon: string,
@@ -586,7 +585,7 @@ async function main(): Promise<void> {
         cost,
         description,
         suggestedByChildId: suggestedBy ?? null,
-        status: suggestedBy ? 'sugerida' : 'ativa',
+        status: suggestedBy ? 'suggested' : 'active',
       },
     });
   await experience(
@@ -639,20 +638,20 @@ async function main(): Promise<void> {
     familyId,
     childId: bia.id,
     amount: -150,
-    reason: 'troca',
+    reason: 'redemption',
     refId: redemptionId,
-    actorKind: 'crianca',
+    actorKind: 'child',
     actorId: bia.id,
     createdAt: yesterday,
   });
   await prisma.pointEntry.createMany({ data: points });
 
-  // ----- agenda escolar -----
+  // ----- school agenda -----
   const d = (n: number) => dbDate(addDays(today, n));
   const schoolEvents: Omit<Prisma.SchoolEventCreateManyInput, 'familyId'>[] = [
     {
       childId: theo.id,
-      kind: 'prova',
+      kind: 'exam',
       title: 'Prova de Matemática',
       subject: 'Frações',
       date: d(2),
@@ -662,7 +661,7 @@ async function main(): Promise<void> {
     },
     {
       childId: lia.id,
-      kind: 'entrega',
+      kind: 'assignment',
       title: 'Maquete do Sistema Solar',
       subject: 'Ciências',
       date: d(1),
@@ -672,7 +671,7 @@ async function main(): Promise<void> {
     },
     {
       childId: bia.id,
-      kind: 'prova',
+      kind: 'exam',
       title: 'Prova de Química',
       subject: 'Ligações químicas',
       date: d(3),
@@ -682,7 +681,7 @@ async function main(): Promise<void> {
     },
     {
       childId: bia.id,
-      kind: 'entrega',
+      kind: 'assignment',
       title: 'Projeto de Python',
       subject: 'Curso técnico',
       date: d(5),
@@ -692,7 +691,7 @@ async function main(): Promise<void> {
     },
     {
       childId: lia.id,
-      kind: 'evento',
+      kind: 'event',
       title: 'Festa da primavera',
       subject: 'Trazer prato doce',
       date: d(4),
@@ -701,7 +700,7 @@ async function main(): Promise<void> {
     },
     {
       childId: theo.id,
-      kind: 'evento',
+      kind: 'event',
       title: 'Feira de Ciências',
       subject: 'Apresentação em grupo',
       date: d(6),
@@ -711,7 +710,7 @@ async function main(): Promise<void> {
     },
     {
       childId: lia.id,
-      kind: 'evento',
+      kind: 'event',
       title: 'Aula de música',
       subject: 'Levar a flauta',
       date: d(0),
@@ -723,17 +722,17 @@ async function main(): Promise<void> {
     data: schoolEvents.map((e) => ({ ...e, familyId })),
   });
 
-  // ----- avisos (um por responsável) e histórico -----
+  // ----- notifications (one per guardian) and history -----
   const notifications = [
     {
-      kind: 'enviada',
+      kind: 'submitted',
       title: '4 tarefas aguardando você',
       body: 'Lia, Theo e Bia enviaram tarefas para confirmar.',
       min: 20,
       read: false,
     },
     {
-      kind: 'escola',
+      kind: 'school',
       title: 'Prova de Matemática em 2 dias',
       body: 'Theo · Frações. Que tal um plano de estudo?',
       min: 90,
@@ -741,7 +740,7 @@ async function main(): Promise<void> {
       childId: theo.id,
     },
     {
-      kind: 'troca',
+      kind: 'redemption',
       title: 'Bia trocou pontos',
       body: 'Noite de jogos · combinar um dia com ela.',
       min: 60 * 20,
@@ -750,7 +749,7 @@ async function main(): Promise<void> {
       refId: redemptionId,
     },
     {
-      kind: 'conquista',
+      kind: 'achievement',
       title: 'Theo subiu de nível',
       body: 'Organização: agora é "Consigo sozinho". Que tal deixar a mochila no modo "Confio em você"?',
       min: 60 * 26,
@@ -758,7 +757,7 @@ async function main(): Promise<void> {
       childId: theo.id,
     },
     {
-      kind: 'resumo',
+      kind: 'summary',
       title: 'Resumo de ontem',
       body: '11 tarefas feitas, 1 pedido de ajuda, 2 eventos da escola nesta semana.',
       min: 60 * 14,
@@ -789,25 +788,25 @@ async function main(): Promise<void> {
   const audit = [
     {
       guardianId: rafael.id,
-      action: 'pareamento.criado',
+      action: 'pairing.created',
       summary: 'Pareou o aparelho "Celular da Bia"',
       min: 60 * 72,
     },
     {
       guardianId: marina.id,
-      action: 'experiencia.criada',
+      action: 'experience.created',
       summary: 'Criou a experiência "Acampamento na sala"',
       min: 60 * 48,
     },
     {
       guardianId: marina.id,
-      action: 'convite.criado',
+      action: 'invite.created',
       summary: 'Convidou Vó Célia como responsável',
       min: 60 * 30,
     },
     {
       guardianId: rafael.id,
-      action: 'aprovacao.lote',
+      action: 'approval.batch',
       summary: 'Aprovou 3 tarefas em lote (Theo)',
       min: 60 * 22,
     },
@@ -821,7 +820,7 @@ async function main(): Promise<void> {
 
   const counts = {
     ocorrências: occurrences.length,
-    enviadas: occurrences.filter((o) => o.status === 'enviada').length,
+    enviadas: occurrences.filter((o) => o.status === 'submitted').length,
     lançamentos: points.length,
   };
   console.log(`✓ Família Andrade criada (hoje = ${today}).`, counts);

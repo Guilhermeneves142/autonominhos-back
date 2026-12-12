@@ -24,38 +24,38 @@ describe('ApiExceptionFilter', () => {
     vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
   });
 
-  it('AppError sai como foi lançado', () => {
+  it('AppError goes out as thrown', () => {
     expect(
-      filter.toBody(AppError.conflict('TRANSICAO_INVALIDA', 'Já foi enviada.')),
+      filter.toBody(AppError.conflict('INVALID_TRANSITION', 'Já foi enviada.')),
     ).toEqual({
       statusCode: 409,
-      code: 'TRANSICAO_INVALIDA',
+      code: 'INVALID_TRANSITION',
       message: 'Já foi enviada.',
     });
   });
 
-  it('mapeia erros do Prisma', () => {
+  it('maps Prisma errors', () => {
     expect(filter.toBody(prismaError('P2002'))).toMatchObject({
       statusCode: 409,
-      code: 'JA_EXISTE',
+      code: 'ALREADY_EXISTS',
     });
     expect(filter.toBody(prismaError('P2025'))).toMatchObject({
       statusCode: 404,
-      code: 'NAO_ENCONTRADO',
+      code: 'NOT_FOUND',
     });
     expect(filter.toBody(prismaError('P2003'))).toMatchObject({
       statusCode: 422,
-      code: 'REFERENCIA_INVALIDA',
+      code: 'INVALID_REFERENCE',
     });
   });
 
-  it('erro de validação vira details por campo', () => {
+  it('a validation error becomes details per field', () => {
     const error = new BadRequestException({
       message: ['name: Obrigatório', 'Envie ao menos um campo'],
     });
     expect(filter.toBody(error)).toMatchObject({
       statusCode: 400,
-      code: 'VALIDACAO',
+      code: 'VALIDATION',
       details: [
         { path: 'name', message: 'Obrigatório' },
         { path: '', message: 'Envie ao menos um campo' },
@@ -63,25 +63,25 @@ describe('ApiExceptionFilter', () => {
     });
   });
 
-  it('HttpException do framework ganha mensagem padrão em pt-BR', () => {
+  it('a framework HttpException gets the default pt-BR message', () => {
     expect(filter.toBody(new UnauthorizedException())).toMatchObject({
       statusCode: 401,
-      code: 'NAO_AUTENTICADO',
+      code: 'UNAUTHENTICATED',
     });
     expect(filter.toBody(new NotFoundException('Cannot GET /x'))).toEqual({
       statusCode: 404,
-      code: 'NAO_ENCONTRADO',
+      code: 'NOT_FOUND',
       message: 'Não encontramos o que você procurou.',
     });
   });
 
-  it('qualquer outro erro é 500 sem vazar detalhe', () => {
+  it('any other error is a 500 without leaking detail', () => {
     const body = filter.toBody(new Error('senha do banco: hunter2'));
-    expect(body).toMatchObject({ statusCode: 500, code: 'ERRO_INTERNO' });
+    expect(body).toMatchObject({ statusCode: 500, code: 'INTERNAL_ERROR' });
     expect(body.message).not.toContain('hunter2');
   });
 
-  it('validationDetails ignora o que não é lista de mensagens', () => {
+  it('validationDetails ignores anything that is not a list of messages', () => {
     expect(validationDetails('texto')).toBeUndefined();
     expect(validationDetails({ message: 'um só' })).toBeUndefined();
   });

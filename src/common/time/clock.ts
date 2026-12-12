@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 
 /**
- * Relógio injetável: nunca chame `new Date()` em regra de negócio.
- * Nos testes: `.overrideProvider(Clock).useValue(new FixedClock('2026-12-09T15:00:00Z'))`.
+ * Injectable clock: never call `new Date()` in business rules.
+ * In tests: `.overrideProvider(Clock).useValue(new FixedClock('2026-12-09T15:00:00Z'))`.
  */
 @Injectable()
 export class Clock {

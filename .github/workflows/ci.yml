@@ -11,7 +11,7 @@ concurrency:
 
 jobs:
   check:
-    name: lint, typecheck, test e e2e
+    name: lint, typecheck, test and e2e
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -48,7 +48,7 @@ jobs:
           node-version: 24
           cache: pnpm
 
-      - name: Instalar (gera o cliente do Prisma)
+      - name: Install (generates the Prisma client)
         run: pnpm install --frozen-lockfile
 
       - name: Lint
@@ -57,28 +57,28 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
-      - name: Testes unitários
+      - name: Unit tests
         run: pnpm test
 
-      - name: Nenhum TODO(modulo) esquecido
+      - name: No forgotten TODO(module)
         run: |
-          if grep -rn "TODO(modulo)" src test; then
-            echo "::error::Troque os TODO(modulo) do gerador (docs/checklist-modulo.md)."
+          if grep -rn "TODO(module)" src test; then
+            echo "::error::Replace the generator's TODO(module) markers (docs/checklist-modulo.md)."
             exit 1
           fi
 
-      - name: Contrato OpenAPI em dia (openapi.json)
+      - name: OpenAPI contract up to date (openapi.json)
         run: |
           pnpm openapi
-          git diff --exit-code openapi.json || (echo "::error::Rode pnpm openapi e commite o openapi.json." && exit 1)
+          git diff --exit-code openapi.json || (echo "::error::Run pnpm openapi and commit openapi.json." && exit 1)
 
-      - name: Aplicar migrations
+      - name: Apply migrations
         run: pnpm db:deploy
 
-      - name: Schema igual às migrations
+      - name: Schema matches the migrations
         run: |
           npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code \
-            || (echo "::error::O schema.prisma mudou sem migration. Rode pnpm db:migrate --name <nome>." && exit 1)
+            || (echo "::error::schema.prisma changed without a migration. Run pnpm db:migrate --name <name>." && exit 1)
 
-      - name: Testes e2e
+      - name: e2e tests
         run: pnpm test:e2e

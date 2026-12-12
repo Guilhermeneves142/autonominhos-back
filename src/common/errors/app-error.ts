@@ -2,18 +2,18 @@ import { HttpException, HttpStatus } from '@nestjs/common';
 import type { ErrorCode } from './error-codes.js';
 
 export interface ErrorDetail {
-  /** Caminho do campo ("steps.0.label"); vazio quando o erro é do objeto todo. */
+  /** Field path ("steps.0.label"); empty when the error is about the whole object. */
   path: string;
   message: string;
 }
 
 /**
- * Único erro que o código da API lança. O filtro global transforma em
- * `{ statusCode, code, message, details? }`. Mensagem em pt-BR, tom gentil, sem culpar ninguém.
+ * The only error the API code throws. The global filter turns it into
+ * `{ statusCode, code, message, details? }`. Message in pt-BR, gentle tone, blaming no one.
  *
  *   throw AppError.notFound('Tarefa não encontrada.');
- *   throw AppError.conflict('TRANSICAO_INVALIDA', 'Essa tarefa já foi enviada.');
- *   throw AppError.unprocessable('SALDO_INSUFICIENTE', 'Ainda faltam pontos para essa experiência.');
+ *   throw AppError.conflict('INVALID_TRANSITION', 'Essa tarefa já foi enviada.');
+ *   throw AppError.unprocessable('INSUFFICIENT_BALANCE', 'Ainda faltam pontos para essa experiência.');
  */
 export class AppError extends HttpException {
   constructor(
@@ -26,7 +26,7 @@ export class AppError extends HttpException {
   }
 
   static notFound(message: string): AppError {
-    return new AppError('NAO_ENCONTRADO', message, HttpStatus.NOT_FOUND);
+    return new AppError('NOT_FOUND', message, HttpStatus.NOT_FOUND);
   }
 
   static conflict(code: ErrorCode, message: string): AppError {
@@ -49,7 +49,7 @@ export class AppError extends HttpException {
   static forbidden(
     message = 'Você não tem permissão para fazer isso.',
   ): AppError {
-    return new AppError('SEM_PERMISSAO', message, HttpStatus.FORBIDDEN);
+    return new AppError('FORBIDDEN', message, HttpStatus.FORBIDDEN);
   }
 
   static unauthorized(code: ErrorCode, message: string): AppError {
@@ -57,6 +57,6 @@ export class AppError extends HttpException {
   }
 
   static badRequest(message: string, details?: ErrorDetail[]): AppError {
-    return new AppError('VALIDACAO', message, HttpStatus.BAD_REQUEST, details);
+    return new AppError('VALIDATION', message, HttpStatus.BAD_REQUEST, details);
   }
 }

@@ -10,9 +10,9 @@ import { PrismaRefreshTokenStore } from './prisma-refresh-token.store.js';
 import { RolesInterceptor } from './roles.js';
 
 /**
- * Login por e-mail e senha com JWT de acesso (curto) + refresh token com rotação.
- * O AuthenticationModule registra um guard global: toda rota exige login, salvo @Public().
- * O RolesInterceptor confere o papel: sem @Roles(), só responsável.
+ * E-mail and password login with a (short-lived) access JWT + a rotating refresh token.
+ * The AuthenticationModule registers a global guard: every route requires login, except @Public().
+ * The RolesInterceptor checks the role: without @Roles(), guardians only.
  */
 @Module({
   imports: [

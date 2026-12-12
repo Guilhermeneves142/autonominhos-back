@@ -13,19 +13,19 @@ export const signUpSchema = z
     displayName: z.string().trim().min(1, 'Informe o seu nome').max(80),
     email,
     password,
-    /** Fuso IANA da família. Padrão: America/Sao_Paulo. */
+    /** The family's IANA time zone. Default: America/Sao_Paulo. */
     timezone: timezoneSchema.optional(),
   })
-  .meta({ id: 'Cadastro' });
+  .meta({ id: 'SignUp' });
 export type SignUpInput = z.infer<typeof signUpSchema>;
 
-/** No login a senha não passa pelas regras de tamanho: senhas antigas continuam valendo. */
+/** On sign-in the password skips the length rules: old passwords keep working. */
 export const signInSchema = z
   .object({
     email,
     password: z.string().min(1).max(200),
   })
-  .meta({ id: 'Entrar' });
+  .meta({ id: 'SignIn' });
 export type SignInInput = z.infer<typeof signInSchema>;
 
 export const refreshSchema = z

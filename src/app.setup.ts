@@ -6,7 +6,7 @@ import { ApiExceptionFilter } from './common/errors/api-exception.filter.js';
 import { useZodPortuguese } from './common/zod-locale.js';
 import type { Env } from './config/env.js';
 
-/** Configuração da app compartilhada entre main.ts e os testes e2e. */
+/** App configuration shared between main.ts and the e2e tests. */
 export function configureApp(app: INestApplication): void {
   const config = app.get<ConfigService<Env, true>>(ConfigService);
 
@@ -17,22 +17,22 @@ export function configureApp(app: INestApplication): void {
       .split(',')
       .map((o) => o.trim()),
   });
-  // Valida @Body({ schema }) / @Param(..., { schema }) com Zod (Standard Schema), mensagens em pt-BR.
+  // Validates @Body({ schema }) / @Param(..., { schema }) with Zod (Standard Schema), messages in pt-BR.
   useZodPortuguese();
   app.useGlobalPipes(new StandardSchemaValidationPipe());
-  // Um formato de erro só: { statusCode, code, message, details? } (ADR-0019).
+  // A single error format: { statusCode, code, message, details? } (ADR-0019).
   app.useGlobalFilters(new ApiExceptionFilter());
 
-  // Contrato com o front (ADR-0018): UI em /docs, JSON em /docs-json.
+  // Contract with the front end (ADR-0018): UI at /docs, JSON at /docs-json.
   SwaggerModule.setup('docs', app, () => createOpenApiDocument(app));
 }
 
-/** Documento OpenAPI (também usado por `pnpm openapi`, que grava o openapi.json). */
+/** OpenAPI document (also used by `pnpm openapi`, which writes openapi.json). */
 export function createOpenApiDocument(app: INestApplication) {
   const openapi = new DocumentBuilder()
     .setTitle('Autonominhos API')
     .setDescription(
-      'API do Autonominhos: famílias, tarefas, aprovações e pontos. Convenções na ADR-0019 do autonominhos-front.',
+      'Autonominhos API: families, tasks, approvals and points. Conventions in ADR-0019 of autonominhos-front.',
     )
     .setVersion(API_VERSION)
     .addBearerAuth()
@@ -40,5 +40,5 @@ export function createOpenApiDocument(app: INestApplication) {
   return SwaggerModule.createDocument(app, openapi);
 }
 
-/** Semver do contrato: suba o minor ao acrescentar rota/campo, o major ao quebrar. */
-export const API_VERSION = '0.3.0';
+/** Contract semver: bump the minor when adding a route/field, the major when breaking one. */
+export const API_VERSION = '0.4.0';

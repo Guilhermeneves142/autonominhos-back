@@ -13,56 +13,56 @@ import { AppError, type ErrorDetail } from './app-error.js';
 import type { ErrorCode } from './error-codes.js';
 import type { ErrorResponse } from './error-response.js';
 
-/** Mensagem padrão (pt-BR) por status, para erros que não vieram de um AppError. */
+/** Default message (pt-BR) per status, for errors that did not come from an AppError. */
 const DEFAULTS: Record<number, { code: ErrorCode; message: string }> = {
   400: {
-    code: 'VALIDACAO',
+    code: 'VALIDATION',
     message: 'Alguns dados não estão certos. Confira e tente de novo.',
   },
   401: {
-    code: 'NAO_AUTENTICADO',
+    code: 'UNAUTHENTICATED',
     message: 'Sua sessão acabou. Entre de novo para continuar.',
   },
   403: {
-    code: 'SEM_PERMISSAO',
+    code: 'FORBIDDEN',
     message: 'Você não tem permissão para fazer isso.',
   },
   404: {
-    code: 'NAO_ENCONTRADO',
+    code: 'NOT_FOUND',
     message: 'Não encontramos o que você procurou.',
   },
   409: {
-    code: 'CONFLITO',
+    code: 'CONFLICT',
     message: 'Isso mudou enquanto você mexia. Atualize e tente de novo.',
   },
-  413: { code: 'CORPO_GRANDE_DEMAIS', message: 'O envio é grande demais.' },
+  413: { code: 'PAYLOAD_TOO_LARGE', message: 'O envio é grande demais.' },
   422: {
-    code: 'REGRA_DE_NEGOCIO',
+    code: 'BUSINESS_RULE',
     message: 'Não foi possível fazer isso agora.',
   },
   429: {
-    code: 'MUITAS_REQUISICOES',
+    code: 'TOO_MANY_REQUESTS',
     message: 'Muitas tentativas seguidas. Espere um pouco.',
   },
   503: {
-    code: 'SERVICO_INDISPONIVEL',
+    code: 'SERVICE_UNAVAILABLE',
     message: 'O serviço está fora do ar. Tente em instantes.',
   },
 };
 const INTERNAL = {
-  code: 'ERRO_INTERNO' as const,
+  code: 'INTERNAL_ERROR' as const,
   message: 'Algo deu errado do nosso lado. Tente de novo em instantes.',
 };
 
 /**
- * Filtro global (registrado em configureApp): toda resposta de erro sai como
+ * Global filter (registered in configureApp): every error response comes out as
  * `{ statusCode, code, message, details? }`.
  *
- * - AppError: sai como foi lançado.
- * - Validação (StandardSchemaValidationPipe): 400 VALIDACAO com `details` por campo.
- * - Prisma: P2002 → 409 JA_EXISTE, P2025 → 404 NAO_ENCONTRADO, P2003 → 422 REFERENCIA_INVALIDA.
- * - Outras HttpException (guard, roteador, body parser): status mantido, mensagem padrão em pt-BR.
- * - Qualquer outra coisa: 500 genérico, com log (sem vazar detalhe).
+ * - AppError: goes out as thrown.
+ * - Validation (StandardSchemaValidationPipe): 400 VALIDATION with `details` per field.
+ * - Prisma: P2002 → 409 ALREADY_EXISTS, P2025 → 404 NOT_FOUND, P2003 → 422 INVALID_REFERENCE.
+ * - Other HttpExceptions (guard, router, body parser): status kept, default message in pt-BR.
+ * - Anything else: generic 500, logged (without leaking detail).
  */
 @Catch()
 export class ApiExceptionFilter implements ExceptionFilter {
@@ -124,7 +124,7 @@ export class ApiExceptionFilter implements ExceptionFilter {
       ? { statusCode: status, ...INTERNAL }
       : {
           statusCode: status,
-          code: 'VALIDACAO',
+          code: 'VALIDATION',
           message: DEFAULTS[400].message,
         };
   }
@@ -133,24 +133,24 @@ export class ApiExceptionFilter implements ExceptionFilter {
 const PRISMA_ERRORS: Record<string, ErrorResponse> = {
   P2002: {
     statusCode: 409,
-    code: 'JA_EXISTE',
+    code: 'ALREADY_EXISTS',
     message: 'Isso já está cadastrado.',
   },
   P2025: {
     statusCode: 404,
-    code: 'NAO_ENCONTRADO',
+    code: 'NOT_FOUND',
     message: 'Não encontramos o que você procurou.',
   },
   P2003: {
     statusCode: 422,
-    code: 'REFERENCIA_INVALIDA',
+    code: 'INVALID_REFERENCE',
     message: 'Algum item escolhido não existe mais. Atualize e tente de novo.',
   },
 };
 
 /**
- * O StandardSchemaValidationPipe responde `message: ["campo: mensagem", ...]`.
- * Transforma em `[{ path, message }]`. Devolve undefined se não for erro de validação.
+ * The StandardSchemaValidationPipe answers `message: ["field: message", ...]`.
+ * Turns that into `[{ path, message }]`. Returns undefined if it is not a validation error.
  */
 export function validationDetails(
   response: unknown,

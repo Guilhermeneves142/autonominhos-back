@@ -6,8 +6,8 @@ export default defineConfig({
     globals: true,
     root: './',
     include: ['**/*.e2e-spec.ts'],
-    // Um arquivo por vez: todos usam o mesmo banco, e o `prisma dev` (PGlite)
-    // não aguenta conexões concorrentes de vários processos.
+    // One file at a time: they all use the same database, and `prisma dev` (PGlite)
+    // cannot handle concurrent connections from several processes.
     fileParallelism: false,
     hookTimeout: 30_000,
   },

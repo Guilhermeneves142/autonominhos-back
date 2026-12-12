@@ -1,9 +1,9 @@
 {
   "openapi": "3.0.0",
   "paths": {
-    "/auth/cadastro": {
+    "/auth/sign-up": {
       "post": {
-        "description": "Os dados do usuário não vêm aqui: chame GET /auth/eu com o token de acesso.",
+        "description": "User data does not come back here: call GET /auth/me with the access token.",
         "operationId": "AuthController_signUp",
         "parameters": [],
         "requestBody": {
@@ -11,14 +11,14 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Cadastro"
+                "$ref": "#/components/schemas/SignUp"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": "Sucesso",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
@@ -28,35 +28,35 @@
             }
           },
           "400": {
-            "description": "Dados fora do formato (VALIDACAO, com `details`)",
+            "description": "Data outside the expected format (VALIDATION, with `details`)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "409": {
-            "description": "Conflito com o estado atual",
+            "description": "Conflicts with the current state",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           }
         },
-        "summary": "Cria a família e o primeiro responsável; já devolve os tokens",
+        "summary": "Creates the family and the first guardian; returns the tokens right away",
         "tags": [
           "auth"
         ]
       }
     },
-    "/auth/entrar": {
+    "/auth/sign-in": {
       "post": {
-        "description": "Devolve só os tokens. O JWT de acesso carrega o id do usuário (`sub`) e o papel (`role`); nome, e-mail e família vêm de GET /auth/eu.",
+        "description": "Returns only the tokens. The access JWT carries the user id (`sub`) and the role (`role`); name, e-mail and family come from GET /auth/me.",
         "operationId": "AuthController_signIn",
         "parameters": [],
         "requestBody": {
@@ -64,14 +64,14 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Entrar"
+                "$ref": "#/components/schemas/SignIn"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Sucesso",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
@@ -81,33 +81,33 @@
             }
           },
           "400": {
-            "description": "Dados fora do formato (VALIDACAO, com `details`)",
+            "description": "Data outside the expected format (VALIDATION, with `details`)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "401": {
-            "description": "Sem login ou sessão vencida",
+            "description": "Not signed in, or the session expired",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           }
         },
-        "summary": "Login do responsável por e-mail e senha",
+        "summary": "Guardian sign-in with e-mail and password",
         "tags": [
           "auth"
         ]
       }
     },
-    "/auth/renovar": {
+    "/auth/refresh": {
       "post": {
         "operationId": "AuthController_refresh",
         "parameters": [],
@@ -123,7 +123,7 @@
         },
         "responses": {
           "200": {
-            "description": "Sucesso",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
@@ -133,33 +133,33 @@
             }
           },
           "400": {
-            "description": "Dados fora do formato (VALIDACAO, com `details`)",
+            "description": "Data outside the expected format (VALIDATION, with `details`)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "401": {
-            "description": "Sem login ou sessão vencida",
+            "description": "Not signed in, or the session expired",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           }
         },
-        "summary": "Troca o refresh token por um par novo (o antigo deixa de valer)",
+        "summary": "Exchanges the refresh token for a new pair (the old one stops working)",
         "tags": [
           "auth"
         ]
       }
     },
-    "/auth/sair": {
+    "/auth/sign-out": {
       "post": {
         "operationId": "AuthController_signOut",
         "parameters": [],
@@ -175,47 +175,47 @@
         },
         "responses": {
           "204": {
-            "description": "Feito (sem corpo)"
+            "description": "Done (no body)"
           },
           "400": {
-            "description": "Dados fora do formato (VALIDACAO, com `details`)",
+            "description": "Data outside the expected format (VALIDATION, with `details`)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           }
         },
-        "summary": "Encerra a sessão deste aparelho",
+        "summary": "Ends this device's session",
         "tags": [
           "auth"
         ]
       }
     },
-    "/auth/eu": {
+    "/auth/me": {
       "get": {
-        "description": "O \"user info\": chame logo depois de entrar, cadastrar ou parear o aparelho.",
+        "description": "The \"user info\": call it right after signing in, signing up or pairing the device.",
         "operationId": "AuthController_me",
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Sucesso",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Usuario"
+                  "$ref": "#/components/schemas/User"
                 }
               }
             }
           },
           "401": {
-            "description": "Sem login ou sessão vencida",
+            "description": "Not signed in, or the session expired",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -226,33 +226,33 @@
             "bearer": []
           }
         ],
-        "summary": "Dados de quem está logado (responsável ou criança)",
+        "summary": "Data of whoever is signed in (guardian or child)",
         "tags": [
           "auth"
         ]
       }
     },
-    "/familia": {
+    "/family": {
       "get": {
-        "operationId": "FamiliasController_getFamily",
+        "operationId": "FamiliesController_getFamily",
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Sucesso",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Familia"
+                  "$ref": "#/components/schemas/Family"
                 }
               }
             }
           },
           "401": {
-            "description": "Sem login ou sessão vencida",
+            "description": "Not signed in, or the session expired",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -263,51 +263,51 @@
             "bearer": []
           }
         ],
-        "summary": "A família de quem está logado, com responsáveis e crianças",
+        "summary": "The signed-in user's family, with guardians and children",
         "tags": [
-          "familias"
+          "families"
         ]
       },
       "patch": {
-        "operationId": "FamiliasController_updateFamily",
+        "operationId": "FamiliesController_updateFamily",
         "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AlterarFamilia"
+                "$ref": "#/components/schemas/UpdateFamily"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Sucesso",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Familia"
+                  "$ref": "#/components/schemas/Family"
                 }
               }
             }
           },
           "400": {
-            "description": "Dados fora do formato (VALIDACAO, com `details`)",
+            "description": "Data outside the expected format (VALIDATION, with `details`)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "401": {
-            "description": "Sem login ou sessão vencida",
+            "description": "Not signed in, or the session expired",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -318,33 +318,33 @@
             "bearer": []
           }
         ],
-        "summary": "Altera nome ou fuso da família",
+        "summary": "Changes the family's name or time zone",
         "tags": [
-          "familias"
+          "families"
         ]
       }
     },
-    "/criancas": {
+    "/children": {
       "get": {
-        "operationId": "FamiliasController_list",
+        "operationId": "FamiliesController_list",
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Sucesso",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ListaDeCriancas"
+                  "$ref": "#/components/schemas/ChildList"
                 }
               }
             }
           },
           "401": {
-            "description": "Sem login ou sessão vencida",
+            "description": "Not signed in, or the session expired",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -355,51 +355,51 @@
             "bearer": []
           }
         ],
-        "summary": "Crianças da família",
+        "summary": "The family's children",
         "tags": [
-          "familias"
+          "families"
         ]
       },
       "post": {
-        "operationId": "FamiliasController_create",
+        "operationId": "FamiliesController_create",
         "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CriarCrianca"
+                "$ref": "#/components/schemas/CreateChild"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": "Sucesso",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Crianca"
+                  "$ref": "#/components/schemas/Child"
                 }
               }
             }
           },
           "400": {
-            "description": "Dados fora do formato (VALIDACAO, com `details`)",
+            "description": "Data outside the expected format (VALIDATION, with `details`)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "401": {
-            "description": "Sem login ou sessão vencida",
+            "description": "Not signed in, or the session expired",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -410,15 +410,15 @@
             "bearer": []
           }
         ],
-        "summary": "Cadastra uma criança (com preferências padrão)",
+        "summary": "Registers a child (with default preferences)",
         "tags": [
-          "familias"
+          "families"
         ]
       }
     },
-    "/criancas/{id}": {
+    "/children/{id}": {
       "get": {
-        "operationId": "FamiliasController_get",
+        "operationId": "FamiliesController_get",
         "parameters": [
           {
             "name": "id",
@@ -433,41 +433,41 @@
         ],
         "responses": {
           "200": {
-            "description": "Sucesso",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Crianca"
+                  "$ref": "#/components/schemas/Child"
                 }
               }
             }
           },
           "400": {
-            "description": "Dados fora do formato (VALIDACAO, com `details`)",
+            "description": "Data outside the expected format (VALIDATION, with `details`)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "401": {
-            "description": "Sem login ou sessão vencida",
+            "description": "Not signed in, or the session expired",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "404": {
-            "description": "Não existe, ou é de outra família",
+            "description": "Does not exist, or belongs to another family",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -478,13 +478,13 @@
             "bearer": []
           }
         ],
-        "summary": "Uma criança",
+        "summary": "One child",
         "tags": [
-          "familias"
+          "families"
         ]
       },
       "patch": {
-        "operationId": "FamiliasController_update",
+        "operationId": "FamiliesController_update",
         "parameters": [
           {
             "name": "id",
@@ -502,48 +502,48 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AlterarCrianca"
+                "$ref": "#/components/schemas/UpdateChild"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Sucesso",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Crianca"
+                  "$ref": "#/components/schemas/Child"
                 }
               }
             }
           },
           "400": {
-            "description": "Dados fora do formato (VALIDACAO, com `details`)",
+            "description": "Data outside the expected format (VALIDATION, with `details`)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "401": {
-            "description": "Sem login ou sessão vencida",
+            "description": "Not signed in, or the session expired",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "404": {
-            "description": "Não existe, ou é de outra família",
+            "description": "Does not exist, or belongs to another family",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -554,13 +554,13 @@
             "bearer": []
           }
         ],
-        "summary": "Altera os dados de uma criança",
+        "summary": "Changes a child's data",
         "tags": [
-          "familias"
+          "families"
         ]
       },
       "delete": {
-        "operationId": "FamiliasController_remove",
+        "operationId": "FamiliesController_remove",
         "parameters": [
           {
             "name": "id",
@@ -575,34 +575,34 @@
         ],
         "responses": {
           "204": {
-            "description": "Feito (sem corpo)"
+            "description": "Done (no body)"
           },
           "400": {
-            "description": "Dados fora do formato (VALIDACAO, com `details`)",
+            "description": "Data outside the expected format (VALIDATION, with `details`)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "401": {
-            "description": "Sem login ou sessão vencida",
+            "description": "Not signed in, or the session expired",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "404": {
-            "description": "Não existe, ou é de outra família",
+            "description": "Does not exist, or belongs to another family",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -613,15 +613,15 @@
             "bearer": []
           }
         ],
-        "summary": "Remove a criança e tudo dela (tarefas, pontos, agenda)",
+        "summary": "Removes the child and everything of theirs (tasks, points, agenda)",
         "tags": [
-          "familias"
+          "families"
         ]
       }
     },
-    "/tarefas": {
+    "/tasks": {
       "get": {
-        "operationId": "TarefasController_list",
+        "operationId": "TasksController_list",
         "parameters": [
           {
             "name": "childId",
@@ -644,31 +644,31 @@
         ],
         "responses": {
           "200": {
-            "description": "Sucesso",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ListaDeTarefas"
+                  "$ref": "#/components/schemas/TaskList"
                 }
               }
             }
           },
           "400": {
-            "description": "Dados fora do formato (VALIDACAO, com `details`)",
+            "description": "Data outside the expected format (VALIDATION, with `details`)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "401": {
-            "description": "Sem login ou sessão vencida",
+            "description": "Not signed in, or the session expired",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -679,61 +679,61 @@
             "bearer": []
           }
         ],
-        "summary": "Tarefas da família (ativas; `archived=true` para as arquivadas)",
+        "summary": "The family's tasks (active; `archived=true` for archived ones)",
         "tags": [
-          "tarefas"
+          "tasks"
         ]
       },
       "post": {
-        "operationId": "TarefasController_create",
+        "operationId": "TasksController_create",
         "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CriarTarefa"
+                "$ref": "#/components/schemas/CreateTask"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": "Sucesso",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Tarefa"
+                  "$ref": "#/components/schemas/Task"
                 }
               }
             }
           },
           "400": {
-            "description": "Dados fora do formato (VALIDACAO, com `details`)",
+            "description": "Data outside the expected format (VALIDATION, with `details`)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "401": {
-            "description": "Sem login ou sessão vencida",
+            "description": "Not signed in, or the session expired",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "422": {
-            "description": "Regra de negócio impediu a ação",
+            "description": "A business rule prevented the action",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -744,15 +744,15 @@
             "bearer": []
           }
         ],
-        "summary": "Cria uma tarefa",
+        "summary": "Creates a task",
         "tags": [
-          "tarefas"
+          "tasks"
         ]
       }
     },
-    "/tarefas/{id}": {
+    "/tasks/{id}": {
       "get": {
-        "operationId": "TarefasController_get",
+        "operationId": "TasksController_get",
         "parameters": [
           {
             "name": "id",
@@ -767,41 +767,41 @@
         ],
         "responses": {
           "200": {
-            "description": "Sucesso",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Tarefa"
+                  "$ref": "#/components/schemas/Task"
                 }
               }
             }
           },
           "400": {
-            "description": "Dados fora do formato (VALIDACAO, com `details`)",
+            "description": "Data outside the expected format (VALIDATION, with `details`)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "401": {
-            "description": "Sem login ou sessão vencida",
+            "description": "Not signed in, or the session expired",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "404": {
-            "description": "Não existe, ou é de outra família",
+            "description": "Does not exist, or belongs to another family",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -812,14 +812,14 @@
             "bearer": []
           }
         ],
-        "summary": "Uma tarefa",
+        "summary": "One task",
         "tags": [
-          "tarefas"
+          "tasks"
         ]
       },
       "patch": {
-        "description": "As ocorrências ainda não começadas, de hoje em diante, passam a seguir o modelo novo.",
-        "operationId": "TarefasController_update",
+        "description": "Occurrences not yet started, from today on, follow the new template.",
+        "operationId": "TasksController_update",
         "parameters": [
           {
             "name": "id",
@@ -837,68 +837,68 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AlterarTarefa"
+                "$ref": "#/components/schemas/UpdateTask"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Sucesso",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Tarefa"
+                  "$ref": "#/components/schemas/Task"
                 }
               }
             }
           },
           "400": {
-            "description": "Dados fora do formato (VALIDACAO, com `details`)",
+            "description": "Data outside the expected format (VALIDATION, with `details`)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "401": {
-            "description": "Sem login ou sessão vencida",
+            "description": "Not signed in, or the session expired",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "404": {
-            "description": "Não existe, ou é de outra família",
+            "description": "Does not exist, or belongs to another family",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "409": {
-            "description": "Conflito com o estado atual",
+            "description": "Conflicts with the current state",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "422": {
-            "description": "Regra de negócio impediu a ação",
+            "description": "A business rule prevented the action",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -909,13 +909,13 @@
             "bearer": []
           }
         ],
-        "summary": "Altera uma tarefa",
+        "summary": "Changes a task",
         "tags": [
-          "tarefas"
+          "tasks"
         ]
       },
       "delete": {
-        "operationId": "TarefasController_archive",
+        "operationId": "TasksController_archive",
         "parameters": [
           {
             "name": "id",
@@ -930,34 +930,34 @@
         ],
         "responses": {
           "204": {
-            "description": "Feito (sem corpo)"
+            "description": "Done (no body)"
           },
           "400": {
-            "description": "Dados fora do formato (VALIDACAO, com `details`)",
+            "description": "Data outside the expected format (VALIDATION, with `details`)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "401": {
-            "description": "Sem login ou sessão vencida",
+            "description": "Not signed in, or the session expired",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "404": {
-            "description": "Não existe, ou é de outra família",
+            "description": "Does not exist, or belongs to another family",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -968,33 +968,33 @@
             "bearer": []
           }
         ],
-        "summary": "Arquiva a tarefa (o histórico e os pontos continuam)",
+        "summary": "Archives the task (history and points remain)",
         "tags": [
-          "tarefas"
+          "tasks"
         ]
       }
     },
-    "/blocos-de-escolha": {
+    "/choice-groups": {
       "get": {
-        "operationId": "BlocosDeEscolhaController_list",
+        "operationId": "ChoiceGroupsController_list",
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Sucesso",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ListaDeBlocosDeEscolha"
+                  "$ref": "#/components/schemas/ChoiceGroupList"
                 }
               }
             }
           },
           "401": {
-            "description": "Sem login ou sessão vencida",
+            "description": "Not signed in, or the session expired",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -1005,51 +1005,51 @@
             "bearer": []
           }
         ],
-        "summary": "Blocos \"Eu escolho\" da família",
+        "summary": "The family's \"Eu escolho\" blocks",
         "tags": [
-          "tarefas"
+          "tasks"
         ]
       },
       "post": {
-        "operationId": "BlocosDeEscolhaController_create",
+        "operationId": "ChoiceGroupsController_create",
         "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/BlocoDeEscolhaEntrada"
+                "$ref": "#/components/schemas/ChoiceGroupInput"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": "Sucesso",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BlocoDeEscolha"
+                  "$ref": "#/components/schemas/ChoiceGroup"
                 }
               }
             }
           },
           "400": {
-            "description": "Dados fora do formato (VALIDACAO, com `details`)",
+            "description": "Data outside the expected format (VALIDATION, with `details`)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "401": {
-            "description": "Sem login ou sessão vencida",
+            "description": "Not signed in, or the session expired",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -1060,15 +1060,15 @@
             "bearer": []
           }
         ],
-        "summary": "Cria um bloco (depois ligue as tarefas pelo `choiceGroupId`)",
+        "summary": "Creates a block (then link the tasks through `choiceGroupId`)",
         "tags": [
-          "tarefas"
+          "tasks"
         ]
       }
     },
-    "/blocos-de-escolha/{id}": {
+    "/choice-groups/{id}": {
       "patch": {
-        "operationId": "BlocosDeEscolhaController_update",
+        "operationId": "ChoiceGroupsController_update",
         "parameters": [
           {
             "name": "id",
@@ -1086,48 +1086,48 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/BlocoDeEscolhaEntrada"
+                "$ref": "#/components/schemas/ChoiceGroupInput"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Sucesso",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BlocoDeEscolha"
+                  "$ref": "#/components/schemas/ChoiceGroup"
                 }
               }
             }
           },
           "400": {
-            "description": "Dados fora do formato (VALIDACAO, com `details`)",
+            "description": "Data outside the expected format (VALIDATION, with `details`)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "401": {
-            "description": "Sem login ou sessão vencida",
+            "description": "Not signed in, or the session expired",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "404": {
-            "description": "Não existe, ou é de outra família",
+            "description": "Does not exist, or belongs to another family",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -1138,13 +1138,13 @@
             "bearer": []
           }
         ],
-        "summary": "Renomeia o bloco",
+        "summary": "Renames the block",
         "tags": [
-          "tarefas"
+          "tasks"
         ]
       },
       "delete": {
-        "operationId": "BlocosDeEscolhaController_remove",
+        "operationId": "ChoiceGroupsController_remove",
         "parameters": [
           {
             "name": "id",
@@ -1159,34 +1159,34 @@
         ],
         "responses": {
           "204": {
-            "description": "Feito (sem corpo)"
+            "description": "Done (no body)"
           },
           "400": {
-            "description": "Dados fora do formato (VALIDACAO, com `details`)",
+            "description": "Data outside the expected format (VALIDATION, with `details`)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "401": {
-            "description": "Sem login ou sessão vencida",
+            "description": "Not signed in, or the session expired",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "404": {
-            "description": "Não existe, ou é de outra família",
+            "description": "Does not exist, or belongs to another family",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -1197,16 +1197,16 @@
             "bearer": []
           }
         ],
-        "summary": "Remove o bloco (as tarefas continuam, fora do bloco)",
+        "summary": "Removes the block (the tasks remain, outside the block)",
         "tags": [
-          "tarefas"
+          "tasks"
         ]
       }
     },
-    "/criancas/{childId}/agenda": {
+    "/children/{childId}/agenda": {
       "get": {
-        "description": "Cria as ocorrências que faltam e marca como `nao_realizada` as de dias que já passaram.",
-        "operationId": "OcorrenciasController_agenda",
+        "description": "Creates the missing occurrences and marks those from days that already passed as `missed`.",
+        "operationId": "OccurrencesController_agenda",
         "parameters": [
           {
             "name": "childId",
@@ -1241,7 +1241,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Sucesso",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
@@ -1251,41 +1251,41 @@
             }
           },
           "400": {
-            "description": "Dados fora do formato (VALIDACAO, com `details`)",
+            "description": "Data outside the expected format (VALIDATION, with `details`)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "401": {
-            "description": "Sem login ou sessão vencida",
+            "description": "Not signed in, or the session expired",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "403": {
-            "description": "O papel do usuário não permite esta rota",
+            "description": "The user's role does not allow this route",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "404": {
-            "description": "Não existe, ou é de outra família",
+            "description": "Does not exist, or belongs to another family",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -1296,15 +1296,15 @@
             "bearer": []
           }
         ],
-        "summary": "Linha do tempo da criança (padrão: hoje; até 31 dias)",
+        "summary": "Child's timeline (default: today; up to 31 days)",
         "tags": [
-          "ocorrencias"
+          "occurrences"
         ]
       }
     },
-    "/ocorrencias/{id}": {
+    "/occurrences/{id}": {
       "get": {
-        "operationId": "OcorrenciasController_get",
+        "operationId": "OccurrencesController_get",
         "parameters": [
           {
             "name": "id",
@@ -1319,41 +1319,41 @@
         ],
         "responses": {
           "200": {
-            "description": "Sucesso",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Ocorrencia"
+                  "$ref": "#/components/schemas/Occurrence"
                 }
               }
             }
           },
           "400": {
-            "description": "Dados fora do formato (VALIDACAO, com `details`)",
+            "description": "Data outside the expected format (VALIDATION, with `details`)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "401": {
-            "description": "Sem login ou sessão vencida",
+            "description": "Not signed in, or the session expired",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "404": {
-            "description": "Não existe, ou é de outra família",
+            "description": "Does not exist, or belongs to another family",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -1364,13 +1364,13 @@
             "bearer": []
           }
         ],
-        "summary": "Uma ocorrência",
+        "summary": "One occurrence",
         "tags": [
-          "ocorrencias"
+          "occurrences"
         ]
       },
       "patch": {
-        "operationId": "OcorrenciasController_update",
+        "operationId": "OccurrencesController_update",
         "parameters": [
           {
             "name": "id",
@@ -1388,68 +1388,68 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AlterarOcorrencia"
+                "$ref": "#/components/schemas/UpdateOccurrence"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Sucesso",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Ocorrencia"
+                  "$ref": "#/components/schemas/Occurrence"
                 }
               }
             }
           },
           "400": {
-            "description": "Dados fora do formato (VALIDACAO, com `details`)",
+            "description": "Data outside the expected format (VALIDATION, with `details`)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "401": {
-            "description": "Sem login ou sessão vencida",
+            "description": "Not signed in, or the session expired",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "404": {
-            "description": "Não existe, ou é de outra família",
+            "description": "Does not exist, or belongs to another family",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "409": {
-            "description": "Conflito com o estado atual",
+            "description": "Conflicts with the current state",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "422": {
-            "description": "Regra de negócio impediu a ação",
+            "description": "A business rule prevented the action",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -1460,15 +1460,15 @@
             "bearer": []
           }
         ],
-        "summary": "Marca etapas feitas ou a ordem escolhida (não muda o estado)",
+        "summary": "Marks completed steps or the chosen order (does not change the status)",
         "tags": [
-          "ocorrencias"
+          "occurrences"
         ]
       }
     },
-    "/ocorrencias/{id}/iniciar": {
+    "/occurrences/{id}/start": {
       "post": {
-        "operationId": "OcorrenciasController_start",
+        "operationId": "OccurrencesController_start",
         "parameters": [
           {
             "name": "id",
@@ -1483,61 +1483,61 @@
         ],
         "responses": {
           "200": {
-            "description": "Sucesso",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Ocorrencia"
+                  "$ref": "#/components/schemas/Occurrence"
                 }
               }
             }
           },
           "400": {
-            "description": "Dados fora do formato (VALIDACAO, com `details`)",
+            "description": "Data outside the expected format (VALIDATION, with `details`)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "401": {
-            "description": "Sem login ou sessão vencida",
+            "description": "Not signed in, or the session expired",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "404": {
-            "description": "Não existe, ou é de outra família",
+            "description": "Does not exist, or belongs to another family",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "409": {
-            "description": "Conflito com o estado atual",
+            "description": "Conflicts with the current state",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "422": {
-            "description": "Regra de negócio impediu a ação",
+            "description": "A business rule prevented the action",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -1548,15 +1548,15 @@
             "bearer": []
           }
         ],
-        "summary": "Começa a tarefa (só no dia dela)",
+        "summary": "Starts the task (only on its day)",
         "tags": [
-          "ocorrencias"
+          "occurrences"
         ]
       }
     },
-    "/ocorrencias/{id}/pausar": {
+    "/occurrences/{id}/pause": {
       "post": {
-        "operationId": "OcorrenciasController_pause",
+        "operationId": "OccurrencesController_pause",
         "parameters": [
           {
             "name": "id",
@@ -1571,61 +1571,61 @@
         ],
         "responses": {
           "200": {
-            "description": "Sucesso",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Ocorrencia"
+                  "$ref": "#/components/schemas/Occurrence"
                 }
               }
             }
           },
           "400": {
-            "description": "Dados fora do formato (VALIDACAO, com `details`)",
+            "description": "Data outside the expected format (VALIDATION, with `details`)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "401": {
-            "description": "Sem login ou sessão vencida",
+            "description": "Not signed in, or the session expired",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "404": {
-            "description": "Não existe, ou é de outra família",
+            "description": "Does not exist, or belongs to another family",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "409": {
-            "description": "Conflito com o estado atual",
+            "description": "Conflicts with the current state",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "422": {
-            "description": "Regra de negócio impediu a ação",
+            "description": "A business rule prevented the action",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -1636,15 +1636,15 @@
             "bearer": []
           }
         ],
-        "summary": "Pausa a tarefa",
+        "summary": "Pauses the task",
         "tags": [
-          "ocorrencias"
+          "occurrences"
         ]
       }
     },
-    "/ocorrencias/{id}/retomar": {
+    "/occurrences/{id}/resume": {
       "post": {
-        "operationId": "OcorrenciasController_resume",
+        "operationId": "OccurrencesController_resume",
         "parameters": [
           {
             "name": "id",
@@ -1659,61 +1659,61 @@
         ],
         "responses": {
           "200": {
-            "description": "Sucesso",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Ocorrencia"
+                  "$ref": "#/components/schemas/Occurrence"
                 }
               }
             }
           },
           "400": {
-            "description": "Dados fora do formato (VALIDACAO, com `details`)",
+            "description": "Data outside the expected format (VALIDATION, with `details`)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "401": {
-            "description": "Sem login ou sessão vencida",
+            "description": "Not signed in, or the session expired",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "404": {
-            "description": "Não existe, ou é de outra família",
+            "description": "Does not exist, or belongs to another family",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "409": {
-            "description": "Conflito com o estado atual",
+            "description": "Conflicts with the current state",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "422": {
-            "description": "Regra de negócio impediu a ação",
+            "description": "A business rule prevented the action",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -1724,15 +1724,15 @@
             "bearer": []
           }
         ],
-        "summary": "Retoma a tarefa pausada",
+        "summary": "Resumes the paused task",
         "tags": [
-          "ocorrencias"
+          "occurrences"
         ]
       }
     },
-    "/ocorrencias/{id}/terminar": {
+    "/occurrences/{id}/finish": {
       "post": {
-        "operationId": "OcorrenciasController_finish",
+        "operationId": "OccurrencesController_finish",
         "parameters": [
           {
             "name": "id",
@@ -1750,68 +1750,68 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/TerminarOcorrencia"
+                "$ref": "#/components/schemas/FinishOccurrence"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Sucesso",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Ocorrencia"
+                  "$ref": "#/components/schemas/Occurrence"
                 }
               }
             }
           },
           "400": {
-            "description": "Dados fora do formato (VALIDACAO, com `details`)",
+            "description": "Data outside the expected format (VALIDATION, with `details`)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "401": {
-            "description": "Sem login ou sessão vencida",
+            "description": "Not signed in, or the session expired",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "404": {
-            "description": "Não existe, ou é de outra família",
+            "description": "Does not exist, or belongs to another family",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "409": {
-            "description": "Conflito com o estado atual",
+            "description": "Conflicts with the current state",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "422": {
-            "description": "Regra de negócio impediu a ação",
+            "description": "A business rule prevented the action",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -1822,15 +1822,15 @@
             "bearer": []
           }
         ],
-        "summary": "Termina a tarefa: `auto` conclui e credita os pontos; `foto` e `responsavel` vão para a fila",
+        "summary": "Finishes the task: `auto` completes it and credits the points; `photo` and `guardian` go to the approval queue",
         "tags": [
-          "ocorrencias"
+          "occurrences"
         ]
       }
     },
-    "/ocorrencias/{id}/tentar-novamente": {
+    "/occurrences/{id}/try-again": {
       "post": {
-        "operationId": "OcorrenciasController_retry",
+        "operationId": "OccurrencesController_retry",
         "parameters": [
           {
             "name": "id",
@@ -1845,61 +1845,61 @@
         ],
         "responses": {
           "200": {
-            "description": "Sucesso",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Ocorrencia"
+                  "$ref": "#/components/schemas/Occurrence"
                 }
               }
             }
           },
           "400": {
-            "description": "Dados fora do formato (VALIDACAO, com `details`)",
+            "description": "Data outside the expected format (VALIDATION, with `details`)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "401": {
-            "description": "Sem login ou sessão vencida",
+            "description": "Not signed in, or the session expired",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "404": {
-            "description": "Não existe, ou é de outra família",
+            "description": "Does not exist, or belongs to another family",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "409": {
-            "description": "Conflito com o estado atual",
+            "description": "Conflicts with the current state",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
           },
           "422": {
-            "description": "Regra de negócio impediu a ação",
+            "description": "A business rule prevented the action",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Erro"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -1910,9 +1910,9 @@
             "bearer": []
           }
         ],
-        "summary": "Recomeça uma tarefa devolvida com recado",
+        "summary": "Restarts a task that was sent back with a note",
         "tags": [
-          "ocorrencias"
+          "occurrences"
         ]
       }
     },
@@ -1922,27 +1922,27 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Sucesso",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Saude"
+                  "$ref": "#/components/schemas/Health"
                 }
               }
             }
           }
         },
-        "summary": "API e banco respondendo",
+        "summary": "API and database responding",
         "tags": [
-          "saude"
+          "health"
         ]
       }
     }
   },
   "info": {
     "title": "Autonominhos API",
-    "description": "API do Autonominhos: famílias, tarefas, aprovações e pontos. Convenções na ADR-0019 do autonominhos-front.",
-    "version": "0.3.0",
+    "description": "Autonominhos API: families, tasks, approvals and points. Conventions in ADR-0019 of autonominhos-front.",
+    "version": "0.4.0",
     "contact": {}
   },
   "tags": [],
@@ -1956,7 +1956,7 @@
       }
     },
     "schemas": {
-      "Cadastro": {
+      "SignUp": {
         "type": "object",
         "properties": {
           "familyName": {
@@ -2017,7 +2017,7 @@
         ],
         "additionalProperties": false
       },
-      "Erro": {
+      "ApiError": {
         "type": "object",
         "properties": {
           "statusCode": {
@@ -2028,23 +2028,23 @@
           "code": {
             "type": "string",
             "enum": [
-              "VALIDACAO",
-              "NAO_AUTENTICADO",
-              "SEM_PERMISSAO",
-              "NAO_ENCONTRADO",
-              "CONFLITO",
-              "JA_EXISTE",
-              "REFERENCIA_INVALIDA",
-              "REGRA_DE_NEGOCIO",
-              "CORPO_GRANDE_DEMAIS",
-              "MUITAS_REQUISICOES",
-              "ERRO_INTERNO",
-              "SERVICO_INDISPONIVEL",
-              "CREDENCIAIS_INVALIDAS",
-              "TRANSICAO_INVALIDA",
-              "ESCOLHA_JA_FEITA",
-              "FORA_DO_DIA",
-              "SALDO_INSUFICIENTE"
+              "VALIDATION",
+              "UNAUTHENTICATED",
+              "FORBIDDEN",
+              "NOT_FOUND",
+              "CONFLICT",
+              "ALREADY_EXISTS",
+              "INVALID_REFERENCE",
+              "BUSINESS_RULE",
+              "PAYLOAD_TOO_LARGE",
+              "TOO_MANY_REQUESTS",
+              "INTERNAL_ERROR",
+              "SERVICE_UNAVAILABLE",
+              "INVALID_CREDENTIALS",
+              "INVALID_TRANSITION",
+              "CHOICE_ALREADY_MADE",
+              "NOT_TODAY",
+              "INSUFFICIENT_BALANCE"
             ]
           },
           "message": {
@@ -2077,7 +2077,7 @@
         ],
         "additionalProperties": false
       },
-      "Entrar": {
+      "SignIn": {
         "type": "object",
         "properties": {
           "email": {
@@ -2106,23 +2106,23 @@
           "refreshToken"
         ]
       },
-      "Usuario": {
+      "User": {
         "oneOf": [
           {
-            "$ref": "#/components/schemas/UsuarioResponsavel"
+            "$ref": "#/components/schemas/GuardianUser"
           },
           {
-            "$ref": "#/components/schemas/UsuarioCrianca"
+            "$ref": "#/components/schemas/ChildUser"
           }
         ]
       },
-      "UsuarioResponsavel": {
+      "GuardianUser": {
         "type": "object",
         "properties": {
           "role": {
             "type": "string",
             "enum": [
-              "responsavel"
+              "guardian"
             ]
           },
           "id": {
@@ -2153,13 +2153,13 @@
         ],
         "additionalProperties": false
       },
-      "UsuarioCrianca": {
+      "ChildUser": {
         "type": "object",
         "properties": {
           "role": {
             "type": "string",
             "enum": [
-              "crianca"
+              "child"
             ]
           },
           "id": {
@@ -2196,7 +2196,7 @@
         ],
         "additionalProperties": false
       },
-      "Familia": {
+      "Family": {
         "type": "object",
         "properties": {
           "id": {
@@ -2213,13 +2213,13 @@
           "guardians": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ResponsavelResumo"
+              "$ref": "#/components/schemas/GuardianSummary"
             }
           },
           "children": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Crianca"
+              "$ref": "#/components/schemas/Child"
             }
           }
         },
@@ -2232,7 +2232,7 @@
         ],
         "additionalProperties": false
       },
-      "ResponsavelResumo": {
+      "GuardianSummary": {
         "type": "object",
         "properties": {
           "id": {
@@ -2256,7 +2256,7 @@
         ],
         "additionalProperties": false
       },
-      "Crianca": {
+      "Child": {
         "type": "object",
         "properties": {
           "id": {
@@ -2298,7 +2298,7 @@
         ],
         "additionalProperties": false
       },
-      "AlterarFamilia": {
+      "UpdateFamily": {
         "type": "object",
         "properties": {
           "name": {
@@ -2311,13 +2311,13 @@
           }
         }
       },
-      "ListaDeCriancas": {
+      "ChildList": {
         "type": "object",
         "properties": {
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Crianca"
+              "$ref": "#/components/schemas/Child"
             }
           }
         },
@@ -2326,7 +2326,7 @@
         ],
         "additionalProperties": false
       },
-      "CriarCrianca": {
+      "CreateChild": {
         "type": "object",
         "properties": {
           "name": {
@@ -2362,7 +2362,7 @@
           "color"
         ]
       },
-      "AlterarCrianca": {
+      "UpdateChild": {
         "type": "object",
         "properties": {
           "name": {
@@ -2391,13 +2391,13 @@
           }
         }
       },
-      "ListaDeTarefas": {
+      "TaskList": {
         "type": "object",
         "properties": {
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Tarefa"
+              "$ref": "#/components/schemas/Task"
             }
           }
         },
@@ -2406,7 +2406,7 @@
         ],
         "additionalProperties": false
       },
-      "Tarefa": {
+      "Task": {
         "type": "object",
         "properties": {
           "id": {
@@ -2423,18 +2423,18 @@
           "category": {
             "type": "string",
             "enum": [
-              "autocuidado",
-              "estudo",
-              "casa",
-              "organizacao",
-              "saude",
-              "familia"
+              "self_care",
+              "study",
+              "home",
+              "organization",
+              "health",
+              "family"
             ]
           },
           "steps": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Etapa"
+              "$ref": "#/components/schemas/Step"
             }
           },
           "weekdays": {
@@ -2448,9 +2448,9 @@
           "period": {
             "type": "string",
             "enum": [
-              "manha",
-              "tarde",
-              "noite"
+              "morning",
+              "afternoon",
+              "evening"
             ]
           },
           "time": {
@@ -2466,8 +2466,8 @@
             "type": "string",
             "enum": [
               "auto",
-              "foto",
-              "responsavel"
+              "photo",
+              "guardian"
             ]
           },
           "points": {
@@ -2529,7 +2529,7 @@
         ],
         "additionalProperties": false
       },
-      "Etapa": {
+      "Step": {
         "type": "object",
         "properties": {
           "id": {
@@ -2548,7 +2548,7 @@
         ],
         "additionalProperties": false
       },
-      "CriarTarefa": {
+      "CreateTask": {
         "type": "object",
         "properties": {
           "title": {
@@ -2564,12 +2564,12 @@
           "category": {
             "type": "string",
             "enum": [
-              "autocuidado",
-              "estudo",
-              "casa",
-              "organizacao",
-              "saude",
-              "familia"
+              "self_care",
+              "study",
+              "home",
+              "organization",
+              "health",
+              "family"
             ]
           },
           "steps": {
@@ -2613,9 +2613,9 @@
           "period": {
             "type": "string",
             "enum": [
-              "manha",
-              "tarde",
-              "noite"
+              "morning",
+              "afternoon",
+              "evening"
             ]
           },
           "time": {
@@ -2631,8 +2631,8 @@
             "type": "string",
             "enum": [
               "auto",
-              "foto",
-              "responsavel"
+              "photo",
+              "guardian"
             ]
           },
           "points": {
@@ -2675,7 +2675,7 @@
           "childIds"
         ]
       },
-      "AlterarTarefa": {
+      "UpdateTask": {
         "type": "object",
         "properties": {
           "title": {
@@ -2691,12 +2691,12 @@
           "category": {
             "type": "string",
             "enum": [
-              "autocuidado",
-              "estudo",
-              "casa",
-              "organizacao",
-              "saude",
-              "familia"
+              "self_care",
+              "study",
+              "home",
+              "organization",
+              "health",
+              "family"
             ]
           },
           "weekdays": {
@@ -2712,9 +2712,9 @@
           "period": {
             "type": "string",
             "enum": [
-              "manha",
-              "tarde",
-              "noite"
+              "morning",
+              "afternoon",
+              "evening"
             ]
           },
           "time": {
@@ -2730,8 +2730,8 @@
             "type": "string",
             "enum": [
               "auto",
-              "foto",
-              "responsavel"
+              "photo",
+              "guardian"
             ]
           },
           "points": {
@@ -2788,13 +2788,13 @@
           }
         }
       },
-      "ListaDeBlocosDeEscolha": {
+      "ChoiceGroupList": {
         "type": "object",
         "properties": {
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/BlocoDeEscolha"
+              "$ref": "#/components/schemas/ChoiceGroup"
             }
           }
         },
@@ -2803,7 +2803,7 @@
         ],
         "additionalProperties": false
       },
-      "BlocoDeEscolha": {
+      "ChoiceGroup": {
         "type": "object",
         "properties": {
           "id": {
@@ -2830,7 +2830,7 @@
         ],
         "additionalProperties": false
       },
-      "BlocoDeEscolhaEntrada": {
+      "ChoiceGroupInput": {
         "type": "object",
         "properties": {
           "title": {
@@ -2857,7 +2857,7 @@
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Ocorrencia"
+              "$ref": "#/components/schemas/Occurrence"
             }
           }
         },
@@ -2868,7 +2868,7 @@
         ],
         "additionalProperties": false
       },
-      "Ocorrencia": {
+      "Occurrence": {
         "type": "object",
         "properties": {
           "id": {
@@ -2894,13 +2894,13 @@
           "status": {
             "type": "string",
             "enum": [
-              "agendada",
-              "em_andamento",
-              "pausada",
-              "enviada",
-              "tentar_de_novo",
-              "concluida",
-              "nao_realizada"
+              "scheduled",
+              "in_progress",
+              "paused",
+              "submitted",
+              "try_again",
+              "completed",
+              "missed"
             ]
           },
           "completedSteps": {
@@ -2942,7 +2942,7 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "task": {
-            "$ref": "#/components/schemas/TarefaDaOcorrencia"
+            "$ref": "#/components/schemas/OccurrenceTask"
           }
         },
         "required": [
@@ -2962,7 +2962,7 @@
         ],
         "additionalProperties": false
       },
-      "TarefaDaOcorrencia": {
+      "OccurrenceTask": {
         "type": "object",
         "properties": {
           "title": {
@@ -2974,26 +2974,26 @@
           "category": {
             "type": "string",
             "enum": [
-              "autocuidado",
-              "estudo",
-              "casa",
-              "organizacao",
-              "saude",
-              "familia"
+              "self_care",
+              "study",
+              "home",
+              "organization",
+              "health",
+              "family"
             ]
           },
           "steps": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Etapa"
+              "$ref": "#/components/schemas/Step"
             }
           },
           "period": {
             "type": "string",
             "enum": [
-              "manha",
-              "tarde",
-              "noite"
+              "morning",
+              "afternoon",
+              "evening"
             ]
           },
           "time": {
@@ -3009,8 +3009,8 @@
             "type": "string",
             "enum": [
               "auto",
-              "foto",
-              "responsavel"
+              "photo",
+              "guardian"
             ]
           },
           "points": {
@@ -3045,7 +3045,7 @@
         ],
         "additionalProperties": false
       },
-      "AlterarOcorrencia": {
+      "UpdateOccurrence": {
         "type": "object",
         "properties": {
           "completedSteps": {
@@ -3064,7 +3064,7 @@
           }
         }
       },
-      "TerminarOcorrencia": {
+      "FinishOccurrence": {
         "type": "object",
         "properties": {
           "completedSteps": {
@@ -3083,7 +3083,7 @@
           }
         }
       },
-      "Saude": {
+      "Health": {
         "type": "object",
         "properties": {
           "status": {
