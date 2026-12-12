@@ -44,7 +44,7 @@ function occurrence(overrides: Record<string, unknown> = {}) {
   };
 }
 
-describe('OcorrenciasService', () => {
+describe('OccurrencesService', () => {
   let service: OccurrencesService;
   let prisma: {
     $transaction: ReturnType<typeof vi.fn>;

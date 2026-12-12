@@ -28,7 +28,7 @@ const input: CreateTemplateInput = {
   childIds: ['c1'],
 };
 
-describe('TarefasService', () => {
+describe('TasksService', () => {
   let service: TasksService;
   let prisma: Record<string, any>;
 

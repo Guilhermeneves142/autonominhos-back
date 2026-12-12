@@ -5,6 +5,7 @@ import { TimeModule } from './common/time/time.module.js';
 import { envSchema } from './config/env.js';
 import { FamiliesModule } from './families/families.module.js';
 import { HealthModule } from './health/health.module.js';
+import { PreferencesModule } from './preferences/preferences.module.js';
 import { PointsModule } from './points/points.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { TasksModule } from './tasks/tasks.module.js';
@@ -18,6 +19,7 @@ import { TasksModule } from './tasks/tasks.module.js';
     FamiliesModule,
     PointsModule,
     TasksModule,
+    PreferencesModule,
     HealthModule,
     // feature modules go here (pnpm new:module <name> registers them for you)
   ],

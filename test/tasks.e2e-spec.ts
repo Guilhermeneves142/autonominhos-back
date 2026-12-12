@@ -337,7 +337,12 @@ describe('Tasks and occurrences (e2e)', () => {
         time: '16:00',
       });
       const groups = await http().get('/choice-groups').set(as(a)).expect(200);
-      expect(groups.body.items[0].templateIds).toEqual([read, puzzle]);
+      // The order is not part of the contract (ids created in the same millisecond tie).
+      expect(
+        [...groups.body.items[0].templateIds].sort((x, y) =>
+          x.localeCompare(y),
+        ),
+      ).toEqual([read, puzzle].sort((x, y) => x.localeCompare(y)));
 
       const first = await todayOccurrence(lia, read);
       const second = await todayOccurrence(lia, puzzle);

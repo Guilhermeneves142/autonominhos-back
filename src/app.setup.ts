@@ -41,4 +41,4 @@ export function createOpenApiDocument(app: INestApplication) {
 }
 
 /** Contract semver: bump the minor when adding a route/field, the major when breaking one. */
-export const API_VERSION = '0.4.0';
+export const API_VERSION = '0.5.0';

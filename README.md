@@ -52,6 +52,8 @@ e no [`openapi.json`](openapi.json) (versionado; o front gera os tipos dele). Co
 | `GET/POST /children`, `GET/PATCH/DELETE /children/:id` | Crianças da família |
 | `GET/POST /tasks`, `GET/PATCH/DELETE /tasks/:id` | Modelos de tarefa (apagar = arquivar) |
 | `GET/POST /choice-groups`, `PATCH/DELETE /choice-groups/:id` | Blocos "Eu escolho" (R6) |
+| `GET/PATCH /children/:childId/preferences` (GET também criança) | Preferências de acessibilidade da criança (A01–A05); só o responsável altera |
+| `GET/PATCH /me/preferences` | Preferências do próprio responsável |
 | `GET /children/:childId/agenda` (também criança) | Ocorrências de um intervalo (`from`, `to`, máx. 31 dias) |
 | `GET/PATCH /occurrences/:id` (também criança) | Uma ocorrência; marcar passos e ordem |
 | `POST /occurrences/:id/{start,pause,resume,finish,try-again}` (também criança) | Máquina de estados |
