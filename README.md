@@ -57,6 +57,9 @@ e no [`openapi.json`](openapi.json) (versionado; o front gera os tipos dele). Co
 | `GET /children/:childId/agenda` (também criança) | Ocorrências de um intervalo (`from`, `to`, máx. 31 dias) |
 | `GET/PATCH /occurrences/:id` (também criança) | Uma ocorrência; marcar passos e ordem |
 | `POST /occurrences/:id/{start,pause,resume,finish,try-again}` (também criança) | Máquina de estados |
+| `GET /school-events` (também criança), `GET /school-events/:id` (também criança) | Agenda escolar (`childId`, `from`, `to`; padrão 31 dias, máx. 62) |
+| `POST /school-events`, `PATCH/DELETE /school-events/:id` | Compromissos manuais (os da FIAP School são só leitura) |
+| `POST /school-events/sync` | Importa a agenda da FIAP School (simulada); repetir não duplica |
 
 Erros sempre como `{ statusCode, code, message, details? }`, com `code` de uma lista fechada e `message` em pt-BR.
 Registro de outra família responde 404.
