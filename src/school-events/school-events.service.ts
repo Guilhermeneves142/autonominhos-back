@@ -11,6 +11,7 @@ import { AppError } from '../common/errors/app-error.js';
 import { addDays, daysBetween, toDbDate } from '../common/time/civil-date.js';
 import { Clock } from '../common/time/clock.js';
 import { familyToday } from '../common/time/family-today.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SchoolCalendarProvider } from './school-calendar.provider.js';
 import {
@@ -29,6 +30,11 @@ import type {
 export const MAX_RANGE_DAYS = 62;
 const DEFAULT_RANGE_DAYS = 31;
 const NOT_FOUND = 'Compromisso não encontrado.';
+const NEW_EVENT_TITLE = {
+  exam: 'Nova prova na agenda',
+  assignment: 'Nova entrega na agenda',
+  event: 'Novo evento na agenda',
+};
 
 /**
  * Agenda escolar (P07). Responsáveis cadastram e sincronizam; a criança só lê a própria.
@@ -40,6 +46,7 @@ export class SchoolEventsService {
     private readonly prisma: PrismaService,
     private readonly clock: Clock,
     private readonly calendar: SchoolCalendarProvider,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async list(
@@ -139,6 +146,10 @@ export class SchoolEventsService {
     await this.prisma.$transaction(async (tx) => {
       const current = await this.requireManual(tx, user.familyId, id);
       await tx.schoolEvent.delete({ where: { id } });
+      // Avisos sobre um compromisso que não existe mais só confundem.
+      await tx.notification.deleteMany({
+        where: { familyId: user.familyId, refId: id },
+      });
       await this.audit(
         tx,
         user,
@@ -159,7 +170,7 @@ export class SchoolEventsService {
         ...familyScope(user),
         ...(query.childId ? { id: query.childId } : {}),
       },
-      select: { id: true },
+      select: { id: true, name: true },
     });
     const { today } = await familyToday(this.prisma, this.clock, user.familyId);
     // Fora da transação: no futuro é uma chamada HTTP à FIAP School.
@@ -168,7 +179,7 @@ export class SchoolEventsService {
       today,
     );
     return this.prisma.$transaction(async (tx) => {
-      const { count } = await tx.schoolEvent.createMany({
+      const created = await tx.schoolEvent.createManyAndReturn({
         data: entries.map((entry) => ({
           ...entry,
           date: toDbDate(entry.date),
@@ -176,7 +187,20 @@ export class SchoolEventsService {
           familyId: user.familyId,
         })),
         skipDuplicates: true,
+        select: { id: true, childId: true, kind: true, title: true },
       });
+      const count = created.length;
+      for (const event of created) {
+        const child = children.find((c) => c.id === event.childId);
+        await this.notifications.notify(tx, {
+          familyId: user.familyId,
+          childId: event.childId,
+          kind: 'school',
+          title: NEW_EVENT_TITLE[event.kind],
+          body: `${child?.name} · ${event.title}`,
+          refId: event.id,
+        });
+      }
       if (count > 0) {
         await this.audit(
           tx,

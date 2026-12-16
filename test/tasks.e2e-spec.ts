@@ -233,6 +233,10 @@ describe('Tarefas e ocorrências (e2e)', () => {
         submittedAt: expect.any(String),
       });
       expect(await balance(lia)).toBe(before);
+      const notices = await http().get('/notifications').set(as(a)).expect(200);
+      expect(notices.body.items).toContainEqual(
+        expect.objectContaining({ kind: 'submitted', refId: id }),
+      );
     });
 
     it('transição inválida = 409 com mensagem gentil', async () => {

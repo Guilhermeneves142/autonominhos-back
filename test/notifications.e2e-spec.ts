@@ -1,0 +1,111 @@
+import type { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import { addDays, todayIn } from '../src/common/time/civil-date.js';
+import {
+  bearer,
+  childSession,
+  createChild,
+  createTestApp,
+  deleteFamilies,
+  signUpFamily,
+  type TestFamily,
+} from './helpers.js';
+
+describe('Notifications (e2e)', () => {
+  let app: INestApplication;
+  let a: TestFamily;
+  let b: TestFamily;
+  let childId: string;
+  let eventId: string;
+
+  const http = () => request(app.getHttpServer());
+  const today = todayIn('America/Sao_Paulo', new Date());
+  const list = async (family: TestFamily) =>
+    (
+      await http()
+        .get('/notifications')
+        .set(bearer(family.accessToken))
+        .expect(200)
+    ).body.items as { id: string; title: string; read: boolean }[];
+
+  beforeAll(async () => {
+    app = await createTestApp();
+    a = await signUpFamily(app);
+    b = await signUpFamily(app);
+    childId = await createChild(app, a);
+    const res = await http()
+      .post('/school-events')
+      .set(bearer(a.accessToken))
+      .send({
+        childId,
+        kind: 'exam',
+        title: 'Prova de Inglês',
+        date: addDays(today, 1),
+      })
+      .expect(201);
+    eventId = res.body.id;
+  });
+  afterAll(async () => {
+    await deleteFamilies(app, [a.familyId, b.familyId]);
+    await app.close();
+  });
+
+  it('reminds about an upcoming exam only once', async () => {
+    expect((await list(a)).map((n) => n.title)).toEqual(['Prova é amanhã']);
+    expect(await list(a)).toHaveLength(1);
+  });
+
+  it('marks as read (one and all) and counts the unread', async () => {
+    const [item] = await list(a);
+    const count = async () =>
+      (
+        await http()
+          .get('/notifications/unread-count')
+          .set(bearer(a.accessToken))
+          .expect(200)
+      ).body.count;
+    expect(await count()).toBe(1);
+    const read = await http()
+      .post(`/notifications/${item.id}/read`)
+      .set(bearer(a.accessToken))
+      .expect(200);
+    expect(read.body.read).toBe(true);
+    expect(await count()).toBe(0);
+    await http()
+      .post('/notifications/read-all')
+      .set(bearer(a.accessToken))
+      .expect(204);
+  });
+
+  it('warns about new events from the FIAP School sync', async () => {
+    await http()
+      .post('/school-events/sync')
+      .set(bearer(a.accessToken))
+      .expect(200);
+    expect((await list(a)).map((n) => n.title)).toContain(
+      'Nova prova na agenda',
+    );
+  });
+
+  it('removing the event removes its notifications', async () => {
+    await http()
+      .delete(`/school-events/${eventId}`)
+      .set(bearer(a.accessToken))
+      .expect(204);
+    expect((await list(a)).map((n) => n.title)).not.toContain('Prova é amanhã');
+  });
+
+  it('is for guardians only and isolated between families', async () => {
+    const [item] = await list(a);
+    expect(await list(b)).toEqual([]);
+    await http()
+      .post(`/notifications/${item.id}/read`)
+      .set(bearer(b.accessToken))
+      .expect(404);
+    const child = await childSession(app, a.familyId, childId);
+    await http()
+      .get('/notifications')
+      .set(bearer(child.accessToken))
+      .expect(403);
+  });
+});

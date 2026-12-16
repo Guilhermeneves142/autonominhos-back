@@ -13,6 +13,7 @@ import {
 import { Clock } from '../common/time/clock.js';
 import { familyToday } from '../common/time/family-today.js';
 import type { Prisma } from '../generated/prisma/client.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { LedgerService } from '../points/ledger.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
@@ -54,6 +55,7 @@ export class OccurrencesService {
     private readonly prisma: PrismaService,
     private readonly clock: Clock,
     private readonly ledger: LedgerService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /** Linha do tempo de uma criança num intervalo (padrão: hoje). */
@@ -167,8 +169,10 @@ export class OccurrencesService {
           status: true,
           startedAt: true,
           family: { select: { timezone: true } },
+          child: { select: { name: true } },
           template: {
             select: {
+              title: true,
               confirmationLevel: true,
               points: true,
               choiceGroupId: true,
@@ -239,6 +243,16 @@ export class OccurrencesService {
           'Essa tarefa mudou agora há pouco. Atualize a tela.',
         );
 
+      if (decision.to === 'submitted') {
+        await this.notifications.notify(tx, {
+          familyId: occurrence.familyId,
+          childId: occurrence.childId,
+          kind: 'submitted',
+          title: `${occurrence.child.name} enviou uma tarefa`,
+          body: `"${occurrence.template.title}" está esperando você confirmar.`,
+          refId: occurrence.id,
+        });
+      }
       if (decision.to === 'completed') {
         // R4: refId = ocorrência. Os pontos só entram ao chegar em "concluída".
         await this.ledger.credit(tx, {

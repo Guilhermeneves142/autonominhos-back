@@ -46,14 +46,14 @@ prisma/
 docs/checklist-modulo.md # o que todo módulo precisa ter antes do PR
 ```
 
-Prontos: `auth`, `families`, `points` (extrato), `tasks`, `preferences` (A01–A05 da criança e do responsável), `school-events` (agenda escolar). Divisão entre os quatro devs:
+Prontos: `auth`, `families`, `points` (extrato), `tasks`, `preferences` (A01–A05 da criança e do responsável), `school-events` (agenda escolar), `notifications` (avisos: outros módulos chamam `NotificationsService.notify(tx, …)`). Divisão entre os quatro devs:
 
 | Módulo | Escopo | Pontos de integração prontos |
 |---|---|---|
 | 1 | Convite de responsável e pareamento do aparelho (preferências já feitas em `src/preferences`) | `AuthService.issueChildTokens(childId, pairingId)`; `DevicePairing` já valida a sessão da criança em `JwtAuth` |
 | 2 | Tarefas e ocorrências | Já feito (`src/tasks`); evolui a partir dele |
 | 3 | Aprovações, pontos, experiências, trocas, ajuda | `decideTransition` (tasks.rules), `LedgerService.credit/debit/balance`, `@IdempotencyKey()`, `lockChild` |
-| 4 | Escola (feita, `src/school-events`) e notificações | Ocorrência que chega em `submitted` (em `OccurrencesService.act`) é o gancho do aviso "aguardando você" |
+| 4 | Escola e notificações (feitas) | Ocorrência que chega em `submitted` (em `OccurrencesService.act`) é o gancho do aviso "aguardando você" |
 
 ## Convenções (ADR-0019) e peças compartilhadas
 
