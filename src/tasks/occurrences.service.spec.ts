@@ -1,6 +1,7 @@
 import { Test } from '@nestjs/testing';
 import type { ChildUser, GuardianUser } from '../auth/auth.types.js';
 import { Clock, FixedClock } from '../common/time/clock.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { LedgerService } from '../points/ledger.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { OccurrencesService } from './occurrences.service.js';
@@ -34,6 +35,7 @@ function occurrence(overrides: Record<string, unknown> = {}) {
     status: 'in_progress',
     startedAt: null,
     family: { timezone: 'America/Sao_Paulo' },
+    child: { name: 'Lia' },
     template: {
       confirmationLevel: 'auto',
       points: 10,
@@ -55,6 +57,7 @@ describe('OccurrencesService', () => {
     };
   };
   let ledger: { credit: ReturnType<typeof vi.fn> };
+  let notifications: { notify: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
     prisma = {
@@ -66,11 +69,13 @@ describe('OccurrencesService', () => {
       },
     };
     ledger = { credit: vi.fn().mockResolvedValue({ created: true }) };
+    notifications = { notify: vi.fn() };
     const moduleRef = await Test.createTestingModule({
       providers: [
         OccurrencesService,
         { provide: PrismaService, useValue: prisma },
         { provide: LedgerService, useValue: ledger },
+        { provide: NotificationsService, useValue: notifications },
         { provide: Clock, useValue: new FixedClock(NOW) },
       ],
     }).compile();
@@ -126,6 +131,10 @@ describe('OccurrencesService', () => {
       }),
     );
     expect(ledger.credit).not.toHaveBeenCalled();
+    expect(notifications.notify).toHaveBeenCalledWith(
+      prisma,
+      expect.objectContaining({ kind: 'submitted', refId: 'o1' }),
+    );
   });
 
   it('repetir a ação (duplo toque) não grava nada', async () => {

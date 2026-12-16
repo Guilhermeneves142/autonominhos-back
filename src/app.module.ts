@@ -6,6 +6,7 @@ import { envSchema } from './config/env.js';
 import { FamiliesModule } from './families/families.module.js';
 import { HealthModule } from './health/health.module.js';
 import { SchoolEventsModule } from './school-events/school-events.module.js';
+import { NotificationsModule } from './notifications/notifications.module.js';
 import { PreferencesModule } from './preferences/preferences.module.js';
 import { PointsModule } from './points/points.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
@@ -22,6 +23,7 @@ import { TasksModule } from './tasks/tasks.module.js';
     TasksModule,
     PreferencesModule,
     SchoolEventsModule,
+    NotificationsModule,
     HealthModule,
     // módulos de feature entram aqui (pnpm novo:modulo <nome> lembra de registrar)
   ],

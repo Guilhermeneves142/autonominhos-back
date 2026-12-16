@@ -60,6 +60,8 @@ e no [`openapi.json`](openapi.json) (versionado; o front gera os tipos dele). Co
 | `GET /school-events` (também criança), `GET /school-events/:id` (também criança) | Agenda escolar (`childId`, `from`, `to`; padrão 31 dias, máx. 62) |
 | `POST /school-events`, `PATCH/DELETE /school-events/:id` | Compromissos manuais (os da FIAP School são só leitura) |
 | `POST /school-events/sync` | Importa a agenda da FIAP School (simulada); repetir não duplica |
+| `GET /notifications`, `GET /notifications/unread-count` | Avisos do responsável logado (paginado) e quantos faltam ler |
+| `POST /notifications/:id/read`, `POST /notifications/read-all` | Marca como lido |
 
 Erros sempre como `{ statusCode, code, message, details? }`, com `code` de uma lista fechada e `message` em pt-BR.
 Registro de outra família responde 404.

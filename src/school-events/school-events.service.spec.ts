@@ -1,6 +1,7 @@
 import { Test } from '@nestjs/testing';
 import type { AuthUser, GuardianUser } from '../auth/auth.types.js';
 import { Clock } from '../common/time/clock.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
   FiapSchoolMockAdapter,
@@ -43,7 +44,7 @@ describe('SchoolEventsService', () => {
         findMany: vi.fn().mockResolvedValue([]),
         update: vi.fn(),
         delete: vi.fn(),
-        createMany: vi.fn().mockResolvedValue({ count: 0 }),
+        createManyAndReturn: vi.fn().mockResolvedValue([]),
       },
       auditEntry: { create: vi.fn() },
     };
@@ -51,6 +52,7 @@ describe('SchoolEventsService', () => {
       providers: [
         SchoolEventsService,
         { provide: PrismaService, useValue: prisma },
+        { provide: NotificationsService, useValue: { notify: vi.fn() } },
         // 02:00 UTC ainda é dia 9 em São Paulo.
         {
           provide: Clock,
@@ -106,7 +108,7 @@ describe('SchoolEventsService', () => {
 
   it('sincronizar pula duplicados e só audita quando há novidade', async () => {
     await expect(service.sync(user, {})).resolves.toEqual({ created: 0 });
-    expect(prisma.schoolEvent.createMany).toHaveBeenCalledWith(
+    expect(prisma.schoolEvent.createManyAndReturn).toHaveBeenCalledWith(
       expect.objectContaining({ skipDuplicates: true }),
     );
     expect(prisma.auditEntry.create).not.toHaveBeenCalled();

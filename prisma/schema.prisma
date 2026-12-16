@@ -595,12 +595,15 @@ model Notification {
   /// Registro ligado ao aviso (ocorrência, troca, evento), para o app navegar.
   refId               String?          @map("ref_id") @db.Uuid
   readAt              DateTime?        @map("read_at") @db.Timestamptz
+  /// Evita repetir o mesmo aviso (lembretes gerados na leitura). Nulo = sempre cria.
+  dedupeKey           String?          @map("dedupe_key")
   createdAt           DateTime         @default(now()) @map("created_at") @db.Timestamptz
 
   family    Family   @relation(fields: [familyId], references: [id], onDelete: Cascade)
   recipient Guardian @relation(fields: [recipientGuardianId], references: [id], onDelete: Cascade)
   child     Child?   @relation(fields: [childId], references: [id], onDelete: Cascade)
 
+  @@unique([recipientGuardianId, dedupeKey])
   @@index([recipientGuardianId, readAt])
   @@index([familyId, createdAt])
   @@map("notifications")
