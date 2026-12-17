@@ -12,7 +12,9 @@ import {
   addDays,
   daysBetween,
   fromDbDate,
+  hourIn,
   toDbDate,
+  type CivilDate,
 } from '../common/time/civil-date.js';
 import { Clock } from '../common/time/clock.js';
 import { familyToday } from '../common/time/family-today.js';
@@ -44,6 +46,8 @@ export interface NotifyInput {
 
 /** Provas e entregas viram lembrete a partir de 2 dias antes. */
 export const REMINDER_DAYS = 2;
+/** O resumo do dia nasce a partir desta hora, no fuso da família. */
+export const SUMMARY_HOUR = 20;
 const WHEN = ['é hoje', 'é amanhã', 'em 2 dias'];
 
 /** Tipos de aviso que o responsável pode desligar; os outros sempre chegam. */
@@ -122,7 +126,7 @@ export class NotificationsService {
     user: GuardianUser,
     page: PageQuery,
   ): Promise<Page<NotificationResponse>> {
-    await this.remindUpcoming(user.familyId);
+    await this.refresh(user.familyId);
     const rows = await this.prisma.notification.findMany({
       where: { ...own(user), ...cursorWhere(page) },
       select: notificationSelect,
@@ -133,7 +137,7 @@ export class NotificationsService {
   }
 
   async unreadCount(user: GuardianUser): Promise<{ count: number }> {
-    await this.remindUpcoming(user.familyId);
+    await this.refresh(user.familyId);
     const count = await this.prisma.notification.count({
       where: { ...own(user), readAt: null },
     });
@@ -164,12 +168,26 @@ export class NotificationsService {
     });
   }
 
+  /** Não há agendador: os avisos automáticos nascem quando alguém olha (ADR-0020). */
+  private async refresh(familyId: string): Promise<void> {
+    const { today, timezone, now } = await familyToday(
+      this.prisma,
+      this.clock,
+      familyId,
+    );
+    await this.remindUpcoming(familyId, today);
+    if (hourIn(timezone, now) >= SUMMARY_HOUR) {
+      await this.summarizeDay(familyId, today);
+    }
+  }
+
   /**
-   * Não há agendador: os lembretes nascem quando alguém olha os avisos
-   * (como as ocorrências, ADR-0020). A chave inclui a data: remarcou, avisa de novo.
+   * Lembretes de prova e entrega. A chave inclui a data: remarcou, avisa de novo.
    */
-  private async remindUpcoming(familyId: string): Promise<void> {
-    const { today } = await familyToday(this.prisma, this.clock, familyId);
+  private async remindUpcoming(
+    familyId: string,
+    today: CivilDate,
+  ): Promise<void> {
     const events = await this.prisma.schoolEvent.findMany({
       where: {
         familyId,
@@ -201,9 +219,58 @@ export class NotificationsService {
       });
     }
   }
+
+  /**
+   * Resumo do dia, a partir das 20h: um aviso por dia para a família, sem cobrança
+   * (ADR-0010). Dia sem tarefa não gera resumo.
+   */
+  private async summarizeDay(
+    familyId: string,
+    today: CivilDate,
+  ): Promise<void> {
+    const rows = await this.prisma.taskOccurrence.groupBy({
+      by: ['childId', 'status'],
+      where: { familyId, date: toDbDate(today) },
+      _count: { _all: true },
+    });
+    if (rows.length === 0) return;
+    const children = await this.prisma.child.findMany({
+      where: { familyId, id: { in: [...new Set(rows.map((r) => r.childId))] } },
+      select: { id: true, name: true },
+      orderBy: { name: 'asc' },
+    });
+    let waiting = 0;
+    const parts = children.map((child) => {
+      const own = rows.filter((r) => r.childId === child.id);
+      const total = own.reduce((sum, r) => sum + r._count._all, 0);
+      const done = count(own, 'completed');
+      waiting += count(own, 'submitted');
+      return `${child.name} fez ${done} de ${total}`;
+    });
+    const tail =
+      waiting > 0
+        ? ` · ${waiting} ${waiting === 1 ? 'aguarda' : 'aguardam'} sua aprovação`
+        : '';
+    await this.notify(this.prisma, {
+      familyId,
+      kind: 'summary',
+      title: 'Resumo do dia',
+      body: parts.join(' · ') + tail,
+      dedupeKey: `summary:${today}`,
+    });
+  }
 }
 
 /** Cada responsável só vê os próprios avisos. */
 function own(user: GuardianUser) {
   return { familyId: user.familyId, recipientGuardianId: user.id };
+}
+
+function count(
+  rows: { status: string; _count: { _all: number } }[],
+  status: string,
+): number {
+  return rows
+    .filter((r) => r.status === status)
+    .reduce((sum, r) => sum + r._count._all, 0);
 }

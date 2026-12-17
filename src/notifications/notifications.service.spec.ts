@@ -16,8 +16,10 @@ const NOW = new Date('2026-12-10T15:00:00Z');
 describe('NotificationsService', () => {
   let service: NotificationsService;
   let prisma: Record<string, any>;
+  let now = NOW;
 
   beforeEach(async () => {
+    now = NOW;
     prisma = {
       family: {
         findUnique: vi
@@ -28,6 +30,8 @@ describe('NotificationsService', () => {
         findMany: vi.fn().mockResolvedValue([{ id: 'g1' }, { id: 'g2' }]),
       },
       schoolEvent: { findMany: vi.fn().mockResolvedValue([]) },
+      taskOccurrence: { groupBy: vi.fn().mockResolvedValue([]) },
+      child: { findMany: vi.fn().mockResolvedValue([]) },
       notificationPreferences: {
         findUnique: vi.fn().mockResolvedValue(null),
         upsert: vi.fn().mockResolvedValue({}),
@@ -43,7 +47,7 @@ describe('NotificationsService', () => {
       providers: [
         NotificationsService,
         { provide: PrismaService, useValue: prisma },
-        { provide: Clock, useValue: { now: () => NOW } },
+        { provide: Clock, useValue: { now: () => now } },
       ],
     }).compile();
     service = moduleRef.get(NotificationsService);
@@ -140,6 +144,71 @@ describe('NotificationsService', () => {
         },
         { recipientGuardianId: 'g2' },
       ],
+    });
+  });
+
+  describe('resumo do dia', () => {
+    const rows = [
+      { childId: 'c1', status: 'completed', _count: { _all: 2 } },
+      { childId: 'c1', status: 'submitted', _count: { _all: 1 } },
+      { childId: 'c1', status: 'scheduled', _count: { _all: 1 } },
+      { childId: 'c2', status: 'completed', _count: { _all: 1 } },
+    ];
+    const children = [
+      { id: 'c1', name: 'Theo' },
+      { id: 'c2', name: 'Lia' },
+    ];
+
+    it('depois das 20h resume o dia sem cobrar o que ficou', async () => {
+      now = new Date('2026-12-10T23:30:00Z'); // 20h30 em São Paulo
+      prisma.taskOccurrence.groupBy.mockResolvedValue(rows);
+      prisma.child.findMany.mockResolvedValue(children);
+      await service.unreadCount(user);
+      const calls = prisma.notification.createMany.mock.calls.map(
+        (c: any[]) => c[0].data[0],
+      );
+      expect(calls).toContainEqual(
+        expect.objectContaining({
+          kind: 'summary',
+          title: 'Resumo do dia',
+          body: 'Theo fez 2 de 4 · Lia fez 1 de 1 · 1 aguarda sua aprovação',
+          dedupeKey: 'summary:2026-12-10',
+        }),
+      );
+    });
+
+    it('antes das 20h não resume', async () => {
+      prisma.taskOccurrence.groupBy.mockResolvedValue(rows);
+      await service.unreadCount(user);
+      expect(prisma.taskOccurrence.groupBy).not.toHaveBeenCalled();
+    });
+
+    it('dia sem tarefa não gera resumo', async () => {
+      now = new Date('2026-12-10T23:30:00Z');
+      await service.unreadCount(user);
+      expect(prisma.notification.createMany).not.toHaveBeenCalled();
+    });
+
+    it('respeita quem desligou o resumo', async () => {
+      now = new Date('2026-12-10T23:30:00Z');
+      prisma.taskOccurrence.groupBy.mockResolvedValue(rows);
+      prisma.child.findMany.mockResolvedValue(children);
+      prisma.guardian.findMany.mockResolvedValue([
+        {
+          id: 'g1',
+          notificationPreferences: {
+            summary: false,
+            help: true,
+            school: true,
+            submitted: true,
+          },
+        },
+        { id: 'g2' },
+      ]);
+      await service.unreadCount(user);
+      const data = prisma.notification.createMany.mock.calls[0][0].data;
+      expect(data).toHaveLength(1);
+      expect(data[0].recipientGuardianId).toBe('g2');
     });
   });
 

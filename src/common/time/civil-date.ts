@@ -29,6 +29,16 @@ export function todayIn(timezone: string, now: Date): CivilDate {
   }).format(now);
 }
 
+/** Hora (0 a 23) de um instante num fuso IANA. */
+export function hourIn(timezone: string, now: Date): number {
+  const hour = new Intl.DateTimeFormat('en-GB', {
+    timeZone: timezone,
+    hour: '2-digit',
+    hourCycle: 'h23',
+  }).format(now);
+  return Number(hour);
+}
+
 /** Dia da semana (0 = domingo) de uma data civil. */
 export function weekdayOf(date: CivilDate): number {
   return toDbDate(date).getUTCDay();
