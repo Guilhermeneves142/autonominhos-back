@@ -155,6 +155,7 @@ model Family {
   schoolEvents   SchoolEvent[]
   notifications  Notification[]
   auditEntries   AuditEntry[]
+  agentSettings  AgentSettings?
 
   @@map("families")
 }
@@ -292,6 +293,20 @@ model NotificationPreferences {
 }
 
 /// Aparelho da criança pareado por um responsável (ADR-0005).
+/// Chave da Anthropic da família, para o agente de IA. Nunca em texto puro: AES-256-GCM (SecretBox).
+model AgentSettings {
+  familyId         String   @id @map("family_id") @db.Uuid
+  /// iv + tag + texto cifrado, em base64.
+  apiKeyCiphertext String   @map("api_key_ciphertext")
+  /// Só os 4 últimos caracteres, para a tela mostrar qual chave está salva.
+  apiKeyLast4      String   @map("api_key_last4")
+  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+
+  @@map("agent_settings")
+}
+
 model DevicePairing {
   id          String    @id @default(uuid(7)) @db.Uuid
   familyId    String    @map("family_id") @db.Uuid

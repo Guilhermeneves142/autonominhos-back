@@ -63,6 +63,7 @@ e no [`openapi.json`](openapi.json) (versionado; o front gera os tipos dele). Co
 | `GET /notifications`, `GET /notifications/unread-count` | Avisos do responsável logado (paginado) e quantos faltam ler |
 | `POST /notifications/:id/read`, `POST /notifications/read-all` | Marca como lido |
 | `GET /notifications/preferences`, `PATCH /notifications/preferences` | Quais avisos o responsável quer: resumo, ajuda, escola e tarefa enviada (padrão: todos ligados) |
+| `GET /agent/settings`, `PUT` e `DELETE /agent/settings/api-key`, `GET /agent/credentials` | Chave da Anthropic da família, cifrada no banco (AES-256-GCM, chave derivada de `SECRETS_KEY` ou do `JWT_SECRET`). A tela só vê os 4 últimos caracteres; o servidor do agente busca a chave inteira com o token do responsável |
 
 Erros sempre como `{ statusCode, code, message, details? }`, com `code` de uma lista fechada e `message` em pt-BR.
 Registro de outra família responde 404.
