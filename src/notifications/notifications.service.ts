@@ -19,6 +19,12 @@ import { familyToday } from '../common/time/family-today.js';
 import type { NotificationKind } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
+  defaultNotificationPreferences,
+  notificationPreferencesSelect,
+  type NotificationPreferencesResponse,
+  type UpdateNotificationPreferencesInput,
+} from './notification-preferences.schemas.js';
+import {
   notificationSelect,
   toNotificationResponse,
   type NotificationResponse,
@@ -40,6 +46,16 @@ export interface NotifyInput {
 export const REMINDER_DAYS = 2;
 const WHEN = ['é hoje', 'é amanhã', 'em 2 dias'];
 
+/** Tipos de aviso que o responsável pode desligar; os outros sempre chegam. */
+const SWITCHABLE: Partial<
+  Record<NotificationKind, keyof NotificationPreferencesResponse>
+> = {
+  summary: 'summary',
+  help: 'help',
+  school: 'school',
+  submitted: 'submitted',
+};
+
 /** Avisos dos responsáveis (P08, ADR-0012). A criança não recebe. */
 @Injectable()
 export class NotificationsService {
@@ -55,16 +71,50 @@ export class NotificationsService {
   async notify(db: Db, input: NotifyInput): Promise<void> {
     const guardians = await db.guardian.findMany({
       where: { familyId: input.familyId },
-      select: { id: true },
+      select: {
+        id: true,
+        notificationPreferences: { select: notificationPreferencesSelect },
+      },
     });
+    const switchable = SWITCHABLE[input.kind];
+    const recipients = guardians.filter(
+      (g) =>
+        !switchable ||
+        (g.notificationPreferences ?? defaultNotificationPreferences)[
+          switchable
+        ],
+    );
+    if (recipients.length === 0) return;
     const createdAt = this.clock.now();
     await db.notification.createMany({
-      data: guardians.map((g) => ({
+      data: recipients.map((g) => ({
         ...input,
         recipientGuardianId: g.id,
         createdAt,
       })),
       skipDuplicates: true,
+    });
+  }
+
+  async getPreferences(
+    user: GuardianUser,
+  ): Promise<NotificationPreferencesResponse> {
+    const row = await this.prisma.notificationPreferences.findUnique({
+      where: { guardianId: user.id },
+      select: notificationPreferencesSelect,
+    });
+    return row ?? defaultNotificationPreferences;
+  }
+
+  async updatePreferences(
+    user: GuardianUser,
+    input: UpdateNotificationPreferencesInput,
+  ): Promise<NotificationPreferencesResponse> {
+    return this.prisma.notificationPreferences.upsert({
+      where: { guardianId: user.id },
+      create: { guardianId: user.id, ...input },
+      update: input,
+      select: notificationPreferencesSelect,
     });
   }
 

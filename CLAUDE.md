@@ -46,7 +46,7 @@ prisma/
 docs/checklist-modulo.md # o que todo módulo precisa ter antes do PR
 ```
 
-Prontos: `auth`, `families`, `points` (extrato), `tasks`, `preferences` (A01–A05 da criança e do responsável), `school-events` (agenda escolar), `notifications` (avisos: outros módulos chamam `NotificationsService.notify(tx, …)`). Divisão entre os quatro devs:
+Prontos: `auth`, `families`, `points` (extrato), `tasks`, `preferences` (A01–A05 da criança e do responsável), `school-events` (agenda escolar), `notifications` (avisos e escolhas de cada responsável; outros módulos chamam `NotificationsService.notify(tx, …)`, que já respeita as escolhas). Divisão entre os quatro devs:
 
 | Módulo | Escopo | Pontos de integração prontos |
 |---|---|---|

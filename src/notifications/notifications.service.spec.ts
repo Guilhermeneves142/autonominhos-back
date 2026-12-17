@@ -28,6 +28,10 @@ describe('NotificationsService', () => {
         findMany: vi.fn().mockResolvedValue([{ id: 'g1' }, { id: 'g2' }]),
       },
       schoolEvent: { findMany: vi.fn().mockResolvedValue([]) },
+      notificationPreferences: {
+        findUnique: vi.fn().mockResolvedValue(null),
+        upsert: vi.fn().mockResolvedValue({}),
+      },
       notification: {
         createMany: vi.fn(),
         findFirst: vi.fn().mockResolvedValue(null),
@@ -56,6 +60,62 @@ describe('NotificationsService', () => {
     expect(
       data.map((n: { recipientGuardianId: string }) => n.recipientGuardianId),
     ).toEqual(['g1', 'g2']);
+  });
+
+  it('não avisa quem desligou aquele tipo', async () => {
+    prisma.guardian.findMany.mockResolvedValue([
+      { id: 'g1', notificationPreferences: { school: false } },
+      { id: 'g2', notificationPreferences: null },
+    ]);
+    await service.notify(prisma as never, {
+      familyId: 'f1',
+      kind: 'school',
+      title: 'Nova prova',
+      body: 'Theo',
+    });
+    expect(prisma.notification.createMany.mock.calls[0][0].data).toEqual([
+      expect.objectContaining({ recipientGuardianId: 'g2' }),
+    ]);
+  });
+
+  it('o que não dá para desligar sempre chega', async () => {
+    prisma.guardian.findMany.mockResolvedValue([
+      {
+        id: 'g1',
+        notificationPreferences: {
+          summary: false,
+          help: false,
+          school: false,
+          submitted: false,
+        },
+      },
+    ]);
+    await service.notify(prisma as never, {
+      familyId: 'f1',
+      kind: 'redemption',
+      title: 'Troca',
+      body: 'Bia',
+    });
+    expect(prisma.notification.createMany.mock.calls[0][0].data).toHaveLength(
+      1,
+    );
+  });
+
+  it('sem linha de preferências, tudo ligado; salvar grava só o enviado', async () => {
+    await expect(service.getPreferences(user)).resolves.toEqual({
+      summary: true,
+      help: true,
+      school: true,
+      submitted: true,
+    });
+    await service.updatePreferences(user, { school: false });
+    expect(prisma.notificationPreferences.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { guardianId: 'g1' },
+        create: { guardianId: 'g1', school: false },
+        update: { school: false },
+      }),
+    );
   });
 
   it('lembra da prova de amanhã com chave que não repete', async () => {

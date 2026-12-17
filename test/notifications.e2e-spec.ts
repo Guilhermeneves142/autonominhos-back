@@ -95,6 +95,51 @@ describe('Notifications (e2e)', () => {
     expect((await list(a)).map((n) => n.title)).not.toContain('Prova é amanhã');
   });
 
+  it('saves which notifications the guardian wants and respects them', async () => {
+    const c = await signUpFamily(app);
+    try {
+      const kid = await createChild(app, c);
+      const prefs = (body?: object) =>
+        body
+          ? http()
+              .patch('/notifications/preferences')
+              .set(bearer(c.accessToken))
+              .send(body)
+          : http().get('/notifications/preferences').set(bearer(c.accessToken));
+      expect((await prefs().expect(200)).body).toEqual({
+        summary: true,
+        help: true,
+        school: true,
+        submitted: true,
+      });
+      await prefs({}).expect(400);
+      expect((await prefs({ school: false }).expect(200)).body).toMatchObject({
+        school: false,
+        summary: true,
+      });
+      await http()
+        .post('/school-events')
+        .set(bearer(c.accessToken))
+        .send({
+          childId: kid,
+          kind: 'exam',
+          title: 'Prova de Ciências',
+          date: addDays(today, 1),
+        })
+        .expect(201);
+      expect(await list(c)).toEqual([]);
+      await prefs({ school: true }).expect(200);
+      expect((await list(c)).map((n) => n.title)).toEqual(['Prova é amanhã']);
+      const child = await childSession(app, c.familyId, kid);
+      await http()
+        .get('/notifications/preferences')
+        .set(bearer(child.accessToken))
+        .expect(403);
+    } finally {
+      await deleteFamilies(app, [c.familyId]);
+    }
+  });
+
   it('is for guardians only and isolated between families', async () => {
     const [item] = await list(a);
     expect(await list(b)).toEqual([]);
