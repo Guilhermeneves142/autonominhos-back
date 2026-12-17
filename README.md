@@ -62,6 +62,7 @@ e no [`openapi.json`](openapi.json) (versionado; o front gera os tipos dele). Co
 | `POST /school-events/sync` | Importa a agenda da FIAP School (simulada); repetir não duplica |
 | `GET /notifications`, `GET /notifications/unread-count` | Avisos do responsável logado (paginado) e quantos faltam ler |
 | `POST /notifications/:id/read`, `POST /notifications/read-all` | Marca como lido |
+| `GET /notifications/preferences`, `PATCH /notifications/preferences` | Quais avisos o responsável quer: resumo, ajuda, escola e tarefa enviada (padrão: todos ligados) |
 
 Erros sempre como `{ statusCode, code, message, details? }`, com `code` de uma lista fechada e `message` em pt-BR.
 Registro de outra família responde 404.

@@ -171,15 +171,16 @@ model Guardian {
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
-  family              Family               @relation(fields: [familyId], references: [id], onDelete: Cascade)
-  preferences         GuardianPreferences?
-  approvals           Approval[]
-  notifications       Notification[]
-  invitesSent         FamilyInvite[]
-  pairingsCreated     DevicePairing[]
-  helpAcknowledged    HelpRequest[]
-  redemptionsFulfilled Redemption[]
-  auditEntries        AuditEntry[]
+  family                  Family                   @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  preferences             GuardianPreferences?
+  notificationPreferences NotificationPreferences?
+  approvals               Approval[]
+  notifications           Notification[]
+  invitesSent             FamilyInvite[]
+  pairingsCreated         DevicePairing[]
+  helpAcknowledged        HelpRequest[]
+  redemptionsFulfilled    Redemption[]
+  auditEntries            AuditEntry[]
 
   @@index([familyId])
   @@map("guardians")
@@ -270,6 +271,24 @@ model GuardianPreferences {
   guardian Guardian @relation(fields: [guardianId], references: [id], onDelete: Cascade)
 
   @@map("guardian_preferences")
+}
+
+/// Quais avisos cada responsável quer receber (ADR-0012). Sem linha, todos ligados.
+model NotificationPreferences {
+  guardianId String   @id @map("guardian_id") @db.Uuid
+  /// Resumo diário (ainda não gerado).
+  summary    Boolean  @default(true)
+  /// Pedidos de ajuda da criança.
+  help       Boolean  @default(true)
+  /// Provas e entregas chegando e novidades da FIAP School.
+  school     Boolean  @default(true)
+  /// Cada tarefa enviada para confirmação.
+  submitted  Boolean  @default(true)
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  guardian Guardian @relation(fields: [guardianId], references: [id], onDelete: Cascade)
+
+  @@map("notification_preferences")
 }
 
 /// Aparelho da criança pareado por um responsável (ADR-0005).

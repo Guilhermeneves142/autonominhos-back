@@ -2042,6 +2042,118 @@
         ]
       }
     },
+    "/notifications/preferences": {
+      "get": {
+        "operationId": "NotificationsController_getPreferences",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPreferences"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the session expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user's role does not allow this route",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Which kinds of notification the signed-in guardian wants",
+        "tags": [
+          "notifications"
+        ]
+      },
+      "patch": {
+        "operationId": "NotificationsController_updatePreferences",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateNotificationPreferences"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPreferences"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Data outside the expected format (VALIDATION, with `details`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the session expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user's role does not allow this route",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Turns notification kinds on or off (summary, help, school, submitted)",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
     "/notifications/read-all": {
       "post": {
         "operationId": "NotificationsController_markAllRead",
@@ -2916,7 +3028,7 @@
   "info": {
     "title": "Autonominhos API",
     "description": "Autonominhos API: families, tasks, approvals and points. Conventions in ADR-0019 of autonominhos-front.",
-    "version": "0.7.0",
+    "version": "0.8.0",
     "contact": {}
   },
   "tags": [],
@@ -4151,6 +4263,47 @@
           "count"
         ],
         "additionalProperties": false
+      },
+      "NotificationPreferences": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "type": "boolean"
+          },
+          "help": {
+            "type": "boolean"
+          },
+          "school": {
+            "type": "boolean"
+          },
+          "submitted": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "summary",
+          "help",
+          "school",
+          "submitted"
+        ],
+        "additionalProperties": false
+      },
+      "UpdateNotificationPreferences": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "type": "boolean"
+          },
+          "help": {
+            "type": "boolean"
+          },
+          "school": {
+            "type": "boolean"
+          },
+          "submitted": {
+            "type": "boolean"
+          }
+        }
       },
       "Preferences": {
         "type": "object",
