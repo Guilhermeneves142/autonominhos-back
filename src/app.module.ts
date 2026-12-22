@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { AgentSettingsModule } from './agent-settings/agent-settings.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { TimeModule } from './common/time/time.module.js';
 import { envSchema } from './config/env.js';
@@ -24,6 +25,7 @@ import { TasksModule } from './tasks/tasks.module.js';
     PreferencesModule,
     SchoolEventsModule,
     NotificationsModule,
+    AgentSettingsModule,
     HealthModule,
     // módulos de feature entram aqui (pnpm novo:modulo <nome> lembra de registrar)
   ],

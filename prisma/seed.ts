@@ -648,8 +648,10 @@ async function main(): Promise<void> {
 
   // ----- agenda escolar -----
   const d = (n: number) => dbDate(addDays(today, n));
+  const mathExamId = uuidv7(now);
   const schoolEvents: Omit<Prisma.SchoolEventCreateManyInput, 'familyId'>[] = [
     {
+      id: mathExamId,
       childId: theo.id,
       kind: 'exam',
       title: 'Prova de Matemática',
@@ -738,6 +740,7 @@ async function main(): Promise<void> {
       min: 90,
       read: false,
       childId: theo.id,
+      refId: mathExamId,
     },
     {
       kind: 'redemption',

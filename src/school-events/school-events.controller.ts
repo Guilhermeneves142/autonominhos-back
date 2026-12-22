@@ -68,7 +68,8 @@ export class SchoolEventsController {
 
   @Post('sync')
   @ApiRoute({
-    summary: 'Imports the FIAP School calendar (simulated; does not duplicate)',
+    summary:
+      'Syncs the FIAP School calendar (simulated): adds, reschedules and cancels',
     status: 200,
     response: syncResultSchema,
     errors: [400, 403, 404],
@@ -90,6 +91,21 @@ export class SchoolEventsController {
   })
   get(@CurrentUser() user: AuthUser, @Param('id', idParam) id: string) {
     return this.service.get(user, id);
+  }
+
+  @Post(':id/study-plan')
+  @ApiRoute({
+    summary:
+      'Creates the study plan of an exam: a daily task until the day before',
+    status: 200,
+    response: schoolEventResponseSchema,
+    errors: [400, 403, 404, 422],
+  })
+  createStudyPlan(
+    @CurrentUser() user: GuardianUser,
+    @Param('id', idParam) id: string,
+  ) {
+    return this.service.createStudyPlan(user, id);
   }
 
   @Patch(':id')

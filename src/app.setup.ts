@@ -41,4 +41,4 @@ export function createOpenApiDocument(app: INestApplication) {
 }
 
 /** Semver do contrato: suba o minor ao acrescentar rota/campo, o major ao quebrar. */
-export const API_VERSION = '0.8.0';
+export const API_VERSION = '0.10.0';

@@ -11,6 +11,8 @@ export const envSchema = z.object({
   JWT_SECRET: z
     .string()
     .min(32, 'JWT_SECRET precisa ter pelo menos 32 caracteres'),
+  /** Cifra os segredos guardados no banco (chave do agente). Sem ela, deriva-se do JWT_SECRET. */
+  SECRETS_KEY: z.string().min(32, 'SECRETS_KEY precisa ter pelo menos 32 caracteres').optional(),
   /** Origens liberadas no CORS (separadas por vírgula): Web e Expo Web. */
   CORS_ORIGINS: z
     .string()

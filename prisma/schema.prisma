@@ -155,6 +155,7 @@ model Family {
   schoolEvents   SchoolEvent[]
   notifications  Notification[]
   auditEntries   AuditEntry[]
+  agentSettings  AgentSettings?
 
   @@map("families")
 }
@@ -292,6 +293,20 @@ model NotificationPreferences {
 }
 
 /// Aparelho da criança pareado por um responsável (ADR-0005).
+/// Chave da Anthropic da família, para o agente de IA. Nunca em texto puro: AES-256-GCM (SecretBox).
+model AgentSettings {
+  familyId         String   @id @map("family_id") @db.Uuid
+  /// iv + tag + texto cifrado, em base64.
+  apiKeyCiphertext String   @map("api_key_ciphertext")
+  /// Só os 4 últimos caracteres, para a tela mostrar qual chave está salva.
+  apiKeyLast4      String   @map("api_key_last4")
+  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+
+  @@map("agent_settings")
+}
+
 model DevicePairing {
   id          String    @id @default(uuid(7)) @db.Uuid
   familyId    String    @map("family_id") @db.Uuid
@@ -403,6 +418,7 @@ model TaskTemplate {
   choiceGroup ChoiceGroup?     @relation(fields: [choiceGroupId], references: [id], onDelete: SetNull)
   assignments TaskAssignment[]
   occurrences TaskOccurrence[]
+  schoolEvent SchoolEvent?
 
   @@unique([id, familyId])
   @@index([familyId, archivedAt])
@@ -578,24 +594,27 @@ model Redemption {
 // ---------- Escola e avisos ----------
 
 model SchoolEvent {
-  id         String            @id @default(uuid(7)) @db.Uuid
-  familyId   String            @map("family_id") @db.Uuid
-  childId    String            @map("child_id") @db.Uuid
-  source     SchoolEventSource @default(manual)
-  kind       SchoolEventKind
-  title      String
-  subject    String?
+  id          String            @id @default(uuid(7)) @db.Uuid
+  familyId    String            @map("family_id") @db.Uuid
+  childId     String            @map("child_id") @db.Uuid
+  source      SchoolEventSource @default(manual)
+  kind        SchoolEventKind
+  title       String
+  subject     String?
   /// Dia civil no fuso da família.
-  date       DateTime          @db.Date
+  date        DateTime          @db.Date
   /// Horário local "HH:MM" (opcional).
-  time       String?
+  time        String?
   /// Id no sistema de origem (FIAP): a sincronização não duplica.
-  externalId String?           @map("external_id")
-  createdAt  DateTime          @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt  DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  externalId  String?           @map("external_id")
+  /// Tarefa do plano de estudo desta prova. O plano termina quando ela chega, sai da agenda ou muda de data.
+  studyTaskId String?           @unique @map("study_task_id") @db.Uuid
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
-  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
-  child  Child  @relation(fields: [childId, familyId], references: [id, familyId], onDelete: Cascade)
+  family    Family        @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  child     Child         @relation(fields: [childId, familyId], references: [id, familyId], onDelete: Cascade)
+  studyTask TaskTemplate? @relation(fields: [studyTaskId], references: [id], onDelete: SetNull)
 
   @@unique([childId, source, externalId])
   @@index([childId, date])

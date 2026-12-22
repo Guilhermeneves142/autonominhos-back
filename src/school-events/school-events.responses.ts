@@ -20,6 +20,8 @@ export const schoolEventResponseSchema = z
     date: civilDateSchema,
     time: timeSchema.nullable(),
     source: z.enum(['manual', 'fiap']),
+    /** Tarefa do plano de estudo, enquanto ele estiver valendo. */
+    studyTaskId: uuidSchema.nullable(),
   })
   .meta({ id: 'SchoolEvent' });
 export type SchoolEventResponse = z.infer<typeof schoolEventResponseSchema>;
@@ -30,7 +32,13 @@ export const schoolEventListSchema = listSchema(
 );
 
 export const syncResultSchema = z
-  .object({ created: z.number().int() })
+  .object({
+    created: z.number().int(),
+    /** A escola mudou data, horário ou detalhes. */
+    updated: z.number().int(),
+    /** A escola cancelou: saíram da agenda. */
+    cancelled: z.number().int(),
+  })
   .meta({ id: 'SchoolEventSync' });
 export type SyncResult = z.infer<typeof syncResultSchema>;
 
@@ -43,9 +51,15 @@ export const schoolEventSelect = {
   date: true,
   time: true,
   source: true,
+  studyTask: { select: { id: true, archivedAt: true } },
 } as const satisfies Prisma.SchoolEventSelect;
 type Row = Prisma.SchoolEventGetPayload<{ select: typeof schoolEventSelect }>;
 
 export function toSchoolEventResponse(row: Row): SchoolEventResponse {
-  return { ...row, date: fromDbDate(row.date) };
+  const { studyTask, ...fields } = row;
+  return {
+    ...fields,
+    date: fromDbDate(row.date),
+    studyTaskId: studyTask && !studyTask.archivedAt ? studyTask.id : null,
+  };
 }
