@@ -26,7 +26,12 @@ describe('Notifications (e2e)', () => {
         .get('/notifications')
         .set(bearer(family.accessToken))
         .expect(200)
-    ).body.items as { id: string; title: string; read: boolean }[];
+    ).body.items as {
+      id: string;
+      title: string;
+      body: string;
+      read: boolean;
+    }[];
 
   beforeAll(async () => {
     app = await createTestApp();
@@ -92,7 +97,10 @@ describe('Notifications (e2e)', () => {
       .delete(`/school-events/${eventId}`)
       .set(bearer(a.accessToken))
       .expect(204);
-    expect((await list(a)).map((n) => n.title)).not.toContain('Prova é amanhã');
+    // Pelo texto: a prova importada na sincronização também pode ser amanhã.
+    expect((await list(a)).map((n) => n.body)).not.toContain(
+      'Lia · Prova de Inglês',
+    );
   });
 
   it('saves which notifications the guardian wants and respects them', async () => {

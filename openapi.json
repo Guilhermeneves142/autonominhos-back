@@ -2753,7 +2753,7 @@
             "bearer": []
           }
         ],
-        "summary": "Imports the FIAP School calendar (simulated; does not duplicate)",
+        "summary": "Syncs the FIAP School calendar (simulated): adds, reschedules and cancels",
         "tags": [
           "school-events"
         ]
@@ -3002,6 +3002,94 @@
         ]
       }
     },
+    "/school-events/{id}/study-plan": {
+      "post": {
+        "operationId": "SchoolEventsController_createStudyPlan",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchoolEvent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Data outside the expected format (VALIDATION, with `details`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the session expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user's role does not allow this route",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Does not exist, or belongs to another family",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A business rule prevented the action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Creates the study plan of an exam: a daily task until the day before",
+        "tags": [
+          "school-events"
+        ]
+      }
+    },
     "/agent/settings": {
       "get": {
         "operationId": "AgentSettingsController_get",
@@ -3237,7 +3325,7 @@
   "info": {
     "title": "Autonominhos API",
     "description": "Autonominhos API: families, tasks, approvals and points. Conventions in ADR-0019 of autonominhos-front.",
-    "version": "0.9.0",
+    "version": "0.10.0",
     "contact": {}
   },
   "tags": [],
@@ -4682,6 +4770,12 @@
               "manual",
               "fiap"
             ]
+          },
+          "studyTaskId": {
+            "nullable": true,
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
         },
         "required": [
@@ -4692,7 +4786,8 @@
           "subject",
           "date",
           "time",
-          "source"
+          "source",
+          "studyTaskId"
         ],
         "additionalProperties": false
       },
@@ -4748,10 +4843,22 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
+          },
+          "updated": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "cancelled": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           }
         },
         "required": [
-          "created"
+          "created",
+          "updated",
+          "cancelled"
         ],
         "additionalProperties": false
       },

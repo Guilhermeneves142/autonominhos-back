@@ -13,6 +13,7 @@ import {
   daysBetween,
   fromDbDate,
   hourIn,
+  timeIn,
   toDbDate,
   type CivilDate,
 } from '../common/time/civil-date.js';
@@ -20,6 +21,7 @@ import { Clock } from '../common/time/clock.js';
 import { familyToday } from '../common/time/family-today.js';
 import type { NotificationKind } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { StudyPlansService } from '../school-events/study-plans.service.js';
 import {
   defaultNotificationPreferences,
   notificationPreferencesSelect,
@@ -49,6 +51,11 @@ export const REMINDER_DAYS = 2;
 /** O resumo do dia nasce a partir desta hora, no fuso da família. */
 export const SUMMARY_HOUR = 20;
 const WHEN = ['é hoje', 'é amanhã', 'em 2 dias'];
+/** O resumo cita os compromissos da escola das próximas 48 h (ADR-0012). */
+const SUMMARY_SCHOOL_DAYS = 2;
+const SUMMARY_WHEN = ['hoje', 'amanhã', 'em 2 dias'];
+/** Acima disso, o aviso ficaria comprido demais: o resto vira "e mais N". */
+const SUMMARY_MAX_EVENTS = 3;
 
 /** Tipos de aviso que o responsável pode desligar; os outros sempre chegam. */
 const SWITCHABLE: Partial<
@@ -66,6 +73,7 @@ export class NotificationsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly clock: Clock,
+    private readonly studyPlans: StudyPlansService,
   ) {}
 
   /**
@@ -175,9 +183,10 @@ export class NotificationsService {
       this.clock,
       familyId,
     );
+    await this.studyPlans.endFinished(familyId, today);
     await this.remindUpcoming(familyId, today);
     if (hourIn(timezone, now) >= SUMMARY_HOUR) {
-      await this.summarizeDay(familyId, today);
+      await this.summarizeDay(familyId, today, timeIn(timezone, now));
     }
   }
 
@@ -222,18 +231,37 @@ export class NotificationsService {
 
   /**
    * Resumo do dia, a partir das 20h: um aviso por dia para a família, sem cobrança
-   * (ADR-0010). Dia sem tarefa não gera resumo.
+   * (ADR-0010). Sem tarefa no dia e sem compromisso da escola por perto, não há resumo.
    */
   private async summarizeDay(
     familyId: string,
     today: CivilDate,
+    time: string,
   ): Promise<void> {
+    const parts = [
+      await this.summarizeTasks(familyId, today),
+      await this.summarizeSchool(familyId, today, time),
+    ].filter((part) => part !== null);
+    if (parts.length === 0) return;
+    await this.notify(this.prisma, {
+      familyId,
+      kind: 'summary',
+      title: 'Resumo do dia',
+      body: parts.join(' · '),
+      dedupeKey: `summary:${today}`,
+    });
+  }
+
+  private async summarizeTasks(
+    familyId: string,
+    today: CivilDate,
+  ): Promise<string | null> {
     const rows = await this.prisma.taskOccurrence.groupBy({
       by: ['childId', 'status'],
       where: { familyId, date: toDbDate(today) },
       _count: { _all: true },
     });
-    if (rows.length === 0) return;
+    if (rows.length === 0) return null;
     const children = await this.prisma.child.findMany({
       where: { familyId, id: { in: [...new Set(rows.map((r) => r.childId))] } },
       select: { id: true, name: true },
@@ -251,13 +279,51 @@ export class NotificationsService {
       waiting > 0
         ? ` · ${waiting} ${waiting === 1 ? 'aguarda' : 'aguardam'} sua aprovação`
         : '';
-    await this.notify(this.prisma, {
-      familyId,
-      kind: 'summary',
-      title: 'Resumo do dia',
-      body: parts.join(' · ') + tail,
-      dedupeKey: `summary:${today}`,
+    return parts.join(' · ') + tail;
+  }
+
+  /** "Na escola: Prova de Inglês (Theo) amanhã às 08:00, …" */
+  private async summarizeSchool(
+    familyId: string,
+    today: CivilDate,
+    time: string,
+  ): Promise<string | null> {
+    const lastDay = addDays(today, SUMMARY_SCHOOL_DAYS);
+    const rows = await this.prisma.schoolEvent.findMany({
+      where: {
+        familyId,
+        date: { gte: toDbDate(today), lte: toDbDate(lastDay) },
+      },
+      select: {
+        title: true,
+        date: true,
+        time: true,
+        child: { select: { name: true } },
+      },
+      orderBy: [
+        { date: 'asc' },
+        { time: { sort: 'asc', nulls: 'last' } },
+        { id: 'asc' },
+      ],
     });
+    // Exatas 48 h: sai o que já passou hoje e o que é mais tarde no último dia.
+    // Sem horário, vale o dia: hoje já está acabando, o último dia ainda conta.
+    const events = rows
+      .map((e) => ({ ...e, day: fromDbDate(e.date) }))
+      .filter((e) =>
+        e.day === today ? e.time !== null && e.time >= time : true,
+      )
+      .filter((e) => (e.day === lastDay ? (e.time ?? '') <= time : true));
+    if (events.length === 0) return null;
+    const names = events
+      .slice(0, SUMMARY_MAX_EVENTS)
+      .map(
+        (e) =>
+          `${e.title} (${e.child.name}) ${SUMMARY_WHEN[daysBetween(today, e.day)]}` +
+          (e.time ? ` às ${e.time}` : ''),
+      );
+    const rest = events.length - names.length;
+    return `Na escola: ${names.join(', ')}${rest > 0 ? ` e mais ${rest}` : ''}`;
   }
 }
 
