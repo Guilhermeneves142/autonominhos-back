@@ -6,14 +6,24 @@ import {
   childScope,
   familyScope,
 } from '../common/auth/scope.js';
-import type { Db } from '../common/db/tx.js';
+import type { Db, Tx } from '../common/db/tx.js';
 import { AppError } from '../common/errors/app-error.js';
-import { addDays, daysBetween, toDbDate } from '../common/time/civil-date.js';
+import {
+  addDays,
+  daysBetween,
+  fromDbDate,
+  toDbDate,
+  type CivilDate,
+} from '../common/time/civil-date.js';
 import { Clock } from '../common/time/clock.js';
 import { familyToday } from '../common/time/family-today.js';
+import type { Prisma } from '../generated/prisma/client.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { SchoolCalendarProvider } from './school-calendar.provider.js';
+import {
+  SchoolCalendarProvider,
+  type SchoolCalendarEntry,
+} from './school-calendar.provider.js';
 import {
   schoolEventSelect,
   toSchoolEventResponse,
@@ -26,6 +36,7 @@ import type {
   SyncSchoolEventsQuery,
   UpdateSchoolEventInput,
 } from './school-events.schemas.js';
+import { StudyPlansService } from './study-plans.service.js';
 
 export const MAX_RANGE_DAYS = 62;
 const DEFAULT_RANGE_DAYS = 31;
@@ -35,6 +46,31 @@ const NEW_EVENT_TITLE = {
   assignment: 'Nova entrega na agenda',
   event: 'Novo evento na agenda',
 };
+const RESCHEDULED_TITLE = {
+  exam: 'Prova remarcada',
+  assignment: 'Entrega remarcada',
+  event: 'Evento remarcado',
+};
+const CANCELLED_TITLE = {
+  exam: 'Prova cancelada',
+  assignment: 'Entrega cancelada',
+  event: 'Evento cancelado',
+};
+
+const importedSelect = {
+  id: true,
+  childId: true,
+  externalId: true,
+  kind: true,
+  title: true,
+  subject: true,
+  date: true,
+  time: true,
+  studyTaskId: true,
+} as const satisfies Prisma.SchoolEventSelect;
+type ImportedEvent = Prisma.SchoolEventGetPayload<{
+  select: typeof importedSelect;
+}>;
 
 /**
  * Agenda escolar (P07). Responsáveis cadastram e sincronizam; a criança só lê a própria.
@@ -47,6 +83,7 @@ export class SchoolEventsService {
     private readonly clock: Clock,
     private readonly calendar: SchoolCalendarProvider,
     private readonly notifications: NotificationsService,
+    private readonly studyPlans: StudyPlansService,
   ) {}
 
   async list(
@@ -73,6 +110,7 @@ export class SchoolEventsService {
         ],
       );
     }
+    await this.studyPlans.endFinished(user.familyId, today);
     const rows = await this.prisma.schoolEvent.findMany({
       where: {
         ...(query.childId ? { childId: query.childId } : {}),
@@ -129,22 +167,27 @@ export class SchoolEventsService {
     id: string,
     input: UpdateSchoolEventInput,
   ): Promise<SchoolEventResponse> {
-    return this.prisma.$transaction(async (tx) => {
-      await this.requireManual(tx, user.familyId, id);
+    await this.prisma.$transaction(async (tx) => {
+      const current = await this.requireManual(tx, user.familyId, id);
       const { date, ...fields } = input;
       const row = await tx.schoolEvent.update({
         where: { id },
         data: { ...fields, ...(date ? { date: toDbDate(date) } : {}) },
-        select: schoolEventSelect,
+        select: { id: true, title: true, kind: true },
       });
+      const moved = !!date && date !== fromDbDate(current.date);
+      if (moved) await this.dropReminders(tx, user.familyId, id);
+      if (moved || row.kind !== 'exam')
+        await this.endPlan(tx, user.familyId, current.studyTaskId);
       await this.audit(tx, user, 'updated', `Alterou "${row.title}" na agenda`);
-      return toSchoolEventResponse(row);
     });
+    return this.get(user, id);
   }
 
   async remove(user: GuardianUser, id: string): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       const current = await this.requireManual(tx, user.familyId, id);
+      await this.endPlan(tx, user.familyId, current.studyTaskId);
       await tx.schoolEvent.delete({ where: { id } });
       // Avisos sobre um compromisso que não existe mais só confundem.
       await tx.notification.deleteMany({
@@ -159,7 +202,18 @@ export class SchoolEventsService {
     });
   }
 
-  /** Repetir não duplica: a chave é (criança, origem, id externo). */
+  async createStudyPlan(
+    user: GuardianUser,
+    id: string,
+  ): Promise<SchoolEventResponse> {
+    await this.studyPlans.create(user, id);
+    return this.get(user, id);
+  }
+
+  /**
+   * Traz o que é novo, remarca o que mudou e tira o que a escola cancelou.
+   * Repetir não duplica: a chave é (criança, origem, id externo).
+   */
   async sync(
     user: GuardianUser,
     query: SyncSchoolEventsQuery,
@@ -178,39 +232,168 @@ export class SchoolEventsService {
       children.map((c) => c.id),
       today,
     );
+    const childName = (id: string) =>
+      children.find((c) => c.id === id)?.name ?? '';
     return this.prisma.$transaction(async (tx) => {
-      const created = await tx.schoolEvent.createManyAndReturn({
-        data: entries.map((entry) => ({
-          ...entry,
-          date: toDbDate(entry.date),
-          source: 'fiap' as const,
+      const existing = await tx.schoolEvent.findMany({
+        where: {
           familyId: user.familyId,
-        })),
+          source: 'fiap',
+          childId: { in: children.map((c) => c.id) },
+          externalId: { in: entries.map((e) => e.externalId) },
+        },
+        select: importedSelect,
+      });
+      const created = await tx.schoolEvent.createManyAndReturn({
+        data: entries
+          .filter((entry) => !entry.cancelled)
+          .map((entry) => ({
+            ...schoolFields(entry),
+            childId: entry.childId,
+            externalId: entry.externalId,
+            source: 'fiap' as const,
+            familyId: user.familyId,
+          })),
         skipDuplicates: true,
         select: { id: true, childId: true, kind: true, title: true },
       });
-      const count = created.length;
       for (const event of created) {
-        const child = children.find((c) => c.id === event.childId);
         await this.notifications.notify(tx, {
           familyId: user.familyId,
           childId: event.childId,
           kind: 'school',
           title: NEW_EVENT_TITLE[event.kind],
-          body: `${child?.name} · ${event.title}`,
+          body: `${childName(event.childId)} · ${event.title}`,
           refId: event.id,
         });
       }
-      if (count > 0) {
+
+      const result: SyncResult = {
+        created: created.length,
+        updated: 0,
+        cancelled: 0,
+      };
+      for (const event of existing) {
+        const entry = entries.find(
+          (e) =>
+            e.childId === event.childId && e.externalId === event.externalId,
+        );
+        if (!entry) continue;
+        const name = childName(event.childId);
+        if (entry.cancelled) {
+          if (await this.cancelImported(tx, user.familyId, event, name, today))
+            result.cancelled++;
+        } else if (
+          await this.updateImported(tx, user.familyId, event, entry, name)
+        ) {
+          result.updated++;
+        }
+      }
+      if (result.created + result.updated + result.cancelled > 0) {
         await this.audit(
           tx,
           user,
           'synced',
-          `Sincronizou a FIAP School (${count} novos na agenda)`,
+          `Sincronizou a FIAP School (novos: ${result.created}, atualizados: ${result.updated}, cancelados: ${result.cancelled})`,
         );
       }
-      return { created: count };
+      return result;
     });
+  }
+
+  /** Avisa só quando muda o dia ou a hora: correção de título não precisa de alerta. */
+  private async updateImported(
+    tx: Tx,
+    familyId: string,
+    event: ImportedEvent,
+    entry: SchoolCalendarEntry,
+    childName: string,
+  ): Promise<boolean> {
+    const moved = entry.date !== fromDbDate(event.date);
+    const rescheduled = moved || entry.time !== event.time;
+    if (
+      !rescheduled &&
+      entry.kind === event.kind &&
+      entry.title === event.title &&
+      entry.subject === event.subject
+    )
+      return false;
+    const { count } = await tx.schoolEvent.updateMany({
+      // Duas sincronizações ao mesmo tempo: só a primeira muda e avisa.
+      where: {
+        id: event.id,
+        familyId,
+        kind: event.kind,
+        title: event.title,
+        subject: event.subject,
+        date: event.date,
+        time: event.time,
+      },
+      data: schoolFields(entry),
+    });
+    if (count === 0) return false;
+
+    if (moved) await this.dropReminders(tx, familyId, event.id);
+    const planEnded =
+      (moved || entry.kind !== 'exam') &&
+      (await this.endPlan(tx, familyId, event.studyTaskId));
+    if (rescheduled) {
+      await this.notifications.notify(tx, {
+        familyId,
+        childId: event.childId,
+        kind: 'school',
+        title: RESCHEDULED_TITLE[entry.kind],
+        body:
+          `${childName} · ${entry.title}: agora em ${dayMonth(entry.date)} às ${entry.time}.` +
+          (planEnded
+            ? ' O plano de estudo terminou; dá para criar outro na agenda.'
+            : ''),
+        refId: event.id,
+      });
+    }
+    return true;
+  }
+
+  /** O que já passou é história: fica na agenda mesmo que a escola cancele depois. */
+  private async cancelImported(
+    tx: Tx,
+    familyId: string,
+    event: ImportedEvent,
+    childName: string,
+    today: CivilDate,
+  ): Promise<boolean> {
+    if (fromDbDate(event.date) < today) return false;
+    const { count } = await tx.schoolEvent.deleteMany({
+      where: { id: event.id, familyId },
+    });
+    if (count === 0) return false;
+    await this.endPlan(tx, familyId, event.studyTaskId);
+    await tx.notification.deleteMany({ where: { familyId, refId: event.id } });
+    await this.notifications.notify(tx, {
+      familyId,
+      childId: event.childId,
+      kind: 'school',
+      title: CANCELLED_TITLE[event.kind],
+      body: `${childName} · ${event.title}, que seria em ${dayMonth(fromDbDate(event.date))}, saiu da agenda.`,
+    });
+    return true;
+  }
+
+  /** "Prova é amanhã" deixa de valer quando ela muda de dia; o lembrete novo nasce na hora certa. */
+  private async dropReminders(tx: Tx, familyId: string, eventId: string) {
+    await tx.notification.deleteMany({
+      where: {
+        familyId,
+        refId: eventId,
+        dedupeKey: { startsWith: `upcoming:${eventId}:` },
+      },
+    });
+  }
+
+  private async endPlan(tx: Tx, familyId: string, taskId: string | null) {
+    if (!taskId) return false;
+    const { today } = await familyToday(tx, this.clock, familyId);
+    return this.studyPlans.end(tx, familyId, taskId, today);
   }
 
   private async assertChild(familyId: string, childId: string): Promise<void> {
@@ -224,7 +407,7 @@ export class SchoolEventsService {
   private async requireManual(tx: Db, familyId: string, id: string) {
     const current = await tx.schoolEvent.findFirst({
       where: { id, familyId },
-      select: { title: true, source: true },
+      select: { title: true, source: true, date: true, studyTaskId: true },
     });
     if (!current) throw AppError.notFound(NOT_FOUND);
     if (current.source !== 'manual') {
@@ -244,4 +427,21 @@ export class SchoolEventsService {
       summary,
     });
   }
+}
+
+/** "2026-12-30" → "30/12". */
+function dayMonth(date: CivilDate): string {
+  const [, month, day] = date.split('-');
+  return `${day}/${month}`;
+}
+
+/** O que a escola manda e pode mudar depois. */
+function schoolFields(entry: SchoolCalendarEntry) {
+  return {
+    kind: entry.kind,
+    title: entry.title,
+    subject: entry.subject,
+    date: toDbDate(entry.date),
+    time: entry.time,
+  };
 }

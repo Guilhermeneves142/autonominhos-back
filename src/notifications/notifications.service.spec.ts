@@ -2,6 +2,7 @@ import { Test } from '@nestjs/testing';
 import type { GuardianUser } from '../auth/auth.types.js';
 import { Clock } from '../common/time/clock.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { StudyPlansService } from '../school-events/study-plans.service.js';
 import { NotificationsService } from './notifications.service.js';
 
 const user: GuardianUser = {
@@ -16,6 +17,7 @@ const NOW = new Date('2026-12-10T15:00:00Z');
 describe('NotificationsService', () => {
   let service: NotificationsService;
   let prisma: Record<string, any>;
+  const endFinished = vi.fn();
   let now = NOW;
 
   beforeEach(async () => {
@@ -48,6 +50,7 @@ describe('NotificationsService', () => {
         NotificationsService,
         { provide: PrismaService, useValue: prisma },
         { provide: Clock, useValue: { now: () => now } },
+        { provide: StudyPlansService, useValue: { endFinished } },
       ],
     }).compile();
     service = moduleRef.get(NotificationsService);
@@ -183,7 +186,65 @@ describe('NotificationsService', () => {
       expect(prisma.taskOccurrence.groupBy).not.toHaveBeenCalled();
     });
 
-    it('dia sem tarefa não gera resumo', async () => {
+    const school = (day: string, time: string | null, title: string) => ({
+      id: title,
+      childId: 'c1',
+      kind: 'event',
+      title,
+      time,
+      date: new Date(`${day}T00:00:00Z`),
+      child: { name: 'Theo' },
+    });
+    const summaryBody = () =>
+      prisma.notification.createMany.mock.calls
+        .map((c: any[]) => c[0].data[0])
+        .find((n: { kind: string }) => n.kind === 'summary')?.body;
+
+    it('inclui os compromissos da escola das próximas 48 h, nem antes nem depois', async () => {
+      now = new Date('2026-12-10T23:30:00Z'); // 20h30 em São Paulo
+      prisma.taskOccurrence.groupBy.mockResolvedValue(rows);
+      prisma.child.findMany.mockResolvedValue(children);
+      prisma.schoolEvent.findMany.mockImplementation((args: any) =>
+        // O lembrete de prova e entrega filtra por tipo; aqui só interessa o resumo.
+        args.where.kind
+          ? []
+          : [
+              school('2026-12-10', '14:00', 'Já passou'),
+              school('2026-12-10', null, 'Hoje sem hora'),
+              school('2026-12-10', '21:00', 'Recital'),
+              school('2026-12-11', '08:00', 'Feira'),
+              school('2026-12-12', null, 'Passeio'),
+              school('2026-12-12', '21:00', 'Depois das 48 h'),
+            ],
+      );
+      await service.unreadCount(user);
+      expect(summaryBody()).toBe(
+        'Theo fez 2 de 4 · Lia fez 1 de 1 · 1 aguarda sua aprovação · ' +
+          'Na escola: Recital (Theo) hoje às 21:00, Feira (Theo) amanhã às 08:00, Passeio (Theo) em 2 dias',
+      );
+    });
+
+    it('dia sem tarefa, mas com compromisso próximo, gera resumo', async () => {
+      now = new Date('2026-12-10T23:30:00Z');
+      prisma.schoolEvent.findMany.mockImplementation((args: any) =>
+        args.where.kind
+          ? []
+          : ['A', 'B', 'C', 'D', 'E'].map((t) =>
+              school('2026-12-11', '08:00', t),
+            ),
+      );
+      await service.unreadCount(user);
+      expect(summaryBody()).toBe(
+        'Na escola: A (Theo) amanhã às 08:00, B (Theo) amanhã às 08:00, C (Theo) amanhã às 08:00 e mais 2',
+      );
+    });
+
+    it('encerra os planos de estudo vencidos antes de resumir', async () => {
+      await service.unreadCount(user);
+      expect(endFinished).toHaveBeenCalledWith('f1', '2026-12-10');
+    });
+
+    it('dia sem tarefa nem compromisso não gera resumo', async () => {
       now = new Date('2026-12-10T23:30:00Z');
       await service.unreadCount(user);
       expect(prisma.notification.createMany).not.toHaveBeenCalled();
