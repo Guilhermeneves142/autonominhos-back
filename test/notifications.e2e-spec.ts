@@ -1,6 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { addDays, todayIn } from '../src/common/time/civil-date.js';
+import { FixedClock } from '../src/common/time/clock.js';
 import {
   bearer,
   childSession,
@@ -11,6 +12,9 @@ import {
   type TestFamily,
 } from './helpers.js';
 
+/** Meio-dia em São Paulo: antes das 20h, quando o resumo do dia entra na lista. */
+const NOON = '2026-12-09T15:00:00Z';
+
 describe('Notifications (e2e)', () => {
   let app: INestApplication;
   let a: TestFamily;
@@ -19,7 +23,8 @@ describe('Notifications (e2e)', () => {
   let eventId: string;
 
   const http = () => request(app.getHttpServer());
-  const today = todayIn('America/Sao_Paulo', new Date());
+  const clock = new FixedClock(NOON);
+  const today = todayIn('America/Sao_Paulo', clock.now());
   const list = async (family: TestFamily) =>
     (
       await http()
@@ -34,7 +39,7 @@ describe('Notifications (e2e)', () => {
     }[];
 
   beforeAll(async () => {
-    app = await createTestApp();
+    app = await createTestApp({ clock });
     a = await signUpFamily(app);
     b = await signUpFamily(app);
     childId = await createChild(app, a);
