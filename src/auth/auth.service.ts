@@ -41,7 +41,7 @@ export class AuthService {
           select: { id: true },
         });
       });
-      return this.session(guardian.id);
+      return this.issueGuardianTokens(guardian.id);
     } catch (error) {
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -76,11 +76,11 @@ export class AuthService {
         data: { passwordHash: await this.hasher.hash(input.password) },
       });
     }
-    return this.session(found.id);
+    return this.issueGuardianTokens(found.id);
   }
 
   /**
-   * Sessão do aparelho da criança (ADR-0005). Chamado pelo pareamento (módulo 1) depois
+   * Sessão do aparelho da criança (ADR-0005). Chamado pelo pareamento depois
    * de marcar o pareamento como `pairedAt`. O token só vale enquanto o pareamento não for revogado.
    */
   async issueChildTokens(
@@ -105,7 +105,7 @@ export class AuthService {
   }
 
   /** Só o id vai no token (`sub`); nome, e-mail e família ficam no banco e saem em GET /auth/me. */
-  private async session(guardianId: string): Promise<TokenPairResponse> {
+  async issueGuardianTokens(guardianId: string): Promise<TokenPairResponse> {
     const claims: AppClaims = { role: 'guardian' };
     const tokens = await this.tokens.issue(guardianId, {
       method: 'password',

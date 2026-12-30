@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth.types.js';
-import { actorOf, assertSameChild, childScope } from '../common/auth/scope.js';
+import { assertSameChild, childScope } from '../common/auth/scope.js';
 import { lockChild, type Tx } from '../common/db/tx.js';
 import { AppError } from '../common/errors/app-error.js';
 import {
@@ -14,7 +14,7 @@ import { Clock } from '../common/time/clock.js';
 import { familyToday } from '../common/time/family-today.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
-import { LedgerService } from '../points/ledger.service.js';
+import { CompletionService } from '../points/completion.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
   compareOccurrences,
@@ -46,7 +46,7 @@ export type ChildAction = Extract<
 
 /**
  * Ocorrências: agenda (geração sob demanda) e máquina de estados (docs/05-dominio.md).
- * Aprovar e devolver ficam no módulo de aprovações, que usa `decideTransition` e o LedgerService
+ * Aprovar e devolver ficam no módulo de aprovações, que usa `decideTransition` e o CompletionService
  * do mesmo jeito que `finish` faz aqui.
  */
 @Injectable()
@@ -54,7 +54,7 @@ export class OccurrencesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly clock: Clock,
-    private readonly ledger: LedgerService,
+    private readonly completion: CompletionService,
     private readonly notifications: NotificationsService,
   ) {}
 
@@ -177,6 +177,7 @@ export class OccurrencesService {
               points: true,
               choiceGroupId: true,
               steps: true,
+              skill: { select: { id: true, name: true } },
             },
           },
         },
@@ -254,14 +255,13 @@ export class OccurrencesService {
         });
       }
       if (decision.to === 'completed') {
-        // R4: refId = ocorrência. Os pontos só entram ao chegar em "concluída".
-        await this.ledger.credit(tx, {
+        await this.completion.complete(tx, user, {
+          id: occurrence.id,
           familyId: occurrence.familyId,
           childId: occurrence.childId,
-          amount: occurrence.template.points,
-          reason: 'task',
-          refId: occurrence.id,
-          ...actorOf(user),
+          childName: occurrence.child.name,
+          points: occurrence.template.points,
+          skill: occurrence.template.skill,
         });
       }
     });

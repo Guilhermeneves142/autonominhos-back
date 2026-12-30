@@ -34,8 +34,15 @@ src/
 ├── prisma/              # PrismaService (um cliente só, global)
 ├── common/              # peças compartilhadas (abaixo): use, não reinvente
 ├── auth/                # cadastro, entrar, renovar, sair, eu; papéis (@Roles)
-├── families/            # família e crianças
-├── points/              # LedgerService: o ÚNICO que grava no extrato
+├── families/            # família, crianças e histórico
+├── invites/             # convite de outro responsável (link)
+├── pairings/            # aparelho da criança (código de 6 dígitos)
+├── points/              # saldo, extrato e bônus. LedgerService: o ÚNICO que grava no extrato;
+│                        #   CompletionService: o que acontece quando uma tarefa é concluída (pontos + nível)
+├── approvals/           # fila de confirmação: aprovar (lote), devolver, histórico
+├── help-requests/       # "preciso de ajuda"
+├── experiences/         # loja: experiências, ideias da criança e trocas
+├── progress/            # painel da semana, XP e conquistas (só leitura, calculado do histórico)
 ├── tasks/               # GABARITO: modelos, blocos de escolha, ocorrências e máquina de estados
 ├── health/              # GET /health (API + banco)
 └── <feature>/           # pnpm new:module <nome> (templates/module)
@@ -46,13 +53,13 @@ prisma/
 docs/checklist-modulo.md # o que todo módulo precisa ter antes do PR
 ```
 
-Prontos: `auth`, `families`, `points` (extrato), `tasks`, `preferences` (A01–A05 da criança e do responsável), `school-events` (agenda escolar), `notifications` (avisos e escolhas de cada responsável; outros módulos chamam `NotificationsService.notify(tx, …)`, que já respeita as escolhas). Divisão entre os quatro devs:
+Prontos: `auth`, `families`, `invites`, `pairings`, `points`, `approvals`, `help-requests`, `experiences`, `progress`, `tasks`, `preferences` (A01–A05 da criança e do responsável), `school-events` (agenda escolar), `notifications` (avisos e escolhas de cada responsável; outros módulos chamam `NotificationsService.notify(tx, …)`, que já respeita as escolhas). Divisão entre os quatro devs:
 
 | Módulo | Escopo | Pontos de integração prontos |
 |---|---|---|
-| 1 | Convite de responsável e pareamento do aparelho (preferências já feitas em `src/preferences`) | `AuthService.issueChildTokens(childId, pairingId)`; `DevicePairing` já valida a sessão da criança em `JwtAuth` |
+| 1 | Convite de responsável, pareamento do aparelho e preferências (feitos) | `src/invites`, `src/pairings`, `src/preferences` ([ADR-0025](https://github.com/Guilhermeneves142/autonominhos-front/blob/main/docs/adr/0025-convite-e-pareamento.md)) |
 | 2 | Tarefas e ocorrências | Já feito (`src/tasks`); evolui a partir dele |
-| 3 | Aprovações, pontos, experiências, trocas, ajuda | `decideTransition` (tasks.rules), `LedgerService.credit/debit/balance`, `@IdempotencyKey()`, `lockChild` |
+| 3 | Aprovações, pontos, experiências, trocas, ajuda, painel da semana e progresso (feitos) | Concluiu uma ocorrência em outro lugar? Chame `CompletionService.complete(tx, …)` no mesmo `tx`; decisões na [ADR-0026](https://github.com/Guilhermeneves142/autonominhos-front/blob/main/docs/adr/0026-xp-e-conquistas-calculados.md) |
 | 4 | Escola e notificações (feitas) | Ocorrência que chega em `submitted` (em `OccurrencesService.act`) é o gancho do aviso "aguardando você" |
 
 ## Convenções (ADR-0019) e peças compartilhadas
