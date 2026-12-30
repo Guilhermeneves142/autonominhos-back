@@ -41,7 +41,6 @@ export const ERROR_CODES = [
   /** 422: ação de criança fora do dia (ocorrência de outro dia que não hoje). */
   'NOT_TODAY',
 
-  // ----- pontos (o dev do módulo 3 completa) -----
   /** 422: saldo menor que o custo (R2). */
   'INSUFFICIENT_BALANCE',
 ] as const;

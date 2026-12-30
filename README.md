@@ -62,6 +62,18 @@ e no [`openapi.json`](openapi.json) (versionado; o front gera os tipos dele). Co
 | `GET /children/:childId/agenda` (também criança) | Ocorrências de um intervalo (`from`, `to`, máx. 31 dias) |
 | `GET/PATCH /occurrences/:id` (também criança) | Uma ocorrência; marcar passos e ordem |
 | `POST /occurrences/:id/{start,pause,resume,finish,try-again}` (também criança) | Máquina de estados |
+| `GET /approvals/pending` | Fila de confirmação: tudo o que a família enviou e espera resposta |
+| `POST /approvals` | Aprova uma ou várias (`occurrenceIds`, até 50) e credita os pontos; tudo ou nada, repetir não credita de novo |
+| `POST /occurrences/:id/send-back` | Devolve com um recado (`note`); nunca tira pontos |
+| `GET /approvals` | Histórico de quem aprovou ou devolveu (paginado) |
+| `POST /occurrences/:id/help` (também criança), `GET /help-requests` (também criança), `POST /help-requests/:id/acknowledge` | "Preciso de ajuda" (C07): a criança avisa, o responsável responde "estou indo". `open=true` traz só os sem resposta |
+| `GET /children/:childId/points` e `/points/entries` (também criança) | Saldo (soma do extrato) e extrato paginado |
+| `POST /children/:childId/points/bonuses` | Pontos extras com motivo (header `Idempotency-Key`) |
+| `GET /experiences` (também criança), `POST /experiences`, `PATCH/DELETE /experiences/:id` | Loja (P04). Definir `cost` numa sugestão libera a ideia; apagar = tirar da loja |
+| `POST /children/:childId/experience-suggestions` (também criança) | A criança sugere uma experiência |
+| `POST /children/:childId/redemptions`, `GET /redemptions` (também criança), `POST /redemptions/:id/fulfill` | Troca de pontos (header `Idempotency-Key`), lista e "já aconteceu" |
+| `GET /children/:childId/week` (também criança) | Painel da semana: tarefas por dia, habilidades praticadas e onde a criança precisou de apoio |
+| `GET /children/:childId/progress` (também criança) | XP e nível de cada habilidade, e conquistas |
 | `GET /school-events` (também criança), `GET /school-events/:id` (também criança) | Agenda escolar (`childId`, `from`, `to`; padrão 31 dias, máx. 62) |
 | `POST /school-events`, `PATCH/DELETE /school-events/:id` | Compromissos manuais (os da FIAP School são só leitura) |
 | `POST /school-events/sync` | Importa a agenda da FIAP School (simulada); repetir não duplica |

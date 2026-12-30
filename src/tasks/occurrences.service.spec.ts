@@ -2,7 +2,7 @@ import { Test } from '@nestjs/testing';
 import type { ChildUser, GuardianUser } from '../auth/auth.types.js';
 import { Clock, FixedClock } from '../common/time/clock.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
-import { LedgerService } from '../points/ledger.service.js';
+import { CompletionService } from '../points/completion.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { OccurrencesService } from './occurrences.service.js';
 
@@ -41,6 +41,7 @@ function occurrence(overrides: Record<string, unknown> = {}) {
       points: 10,
       choiceGroupId: null,
       steps: [{ id: 's1', label: 'Pegar' }],
+      skill: { id: 'sk1', name: 'Cuidar de mim' },
     },
     ...overrides,
   };
@@ -56,7 +57,7 @@ describe('OccurrencesService', () => {
       updateMany: ReturnType<typeof vi.fn>;
     };
   };
-  let ledger: { credit: ReturnType<typeof vi.fn> };
+  let completion: { complete: ReturnType<typeof vi.fn> };
   let notifications: { notify: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
@@ -68,13 +69,13 @@ describe('OccurrencesService', () => {
         updateMany: vi.fn().mockResolvedValue({ count: 1 }),
       },
     };
-    ledger = { credit: vi.fn().mockResolvedValue({ created: true }) };
+    completion = { complete: vi.fn() };
     notifications = { notify: vi.fn() };
     const moduleRef = await Test.createTestingModule({
       providers: [
         OccurrencesService,
         { provide: PrismaService, useValue: prisma },
-        { provide: LedgerService, useValue: ledger },
+        { provide: CompletionService, useValue: completion },
         { provide: NotificationsService, useValue: notifications },
         { provide: Clock, useValue: new FixedClock(NOW) },
       ],
@@ -84,7 +85,7 @@ describe('OccurrencesService', () => {
     vi.spyOn(service, 'get').mockResolvedValue({} as never);
   });
 
-  it('terminar tarefa `auto` conclui e credita os pontos uma vez (refId = ocorrência)', async () => {
+  it('terminar tarefa `auto` conclui e chama a conclusão (pontos e nível)', async () => {
     prisma.taskOccurrence.findFirst.mockResolvedValue(occurrence());
     await service.act(child, 'o1', 'finish', { completedSteps: ['s1'] });
 
@@ -96,16 +97,14 @@ describe('OccurrencesService', () => {
         completedAt: new Date(NOW),
       }),
     });
-    expect(ledger.credit).toHaveBeenCalledWith(
-      prisma,
-      expect.objectContaining({
-        amount: 10,
-        reason: 'task',
-        refId: 'o1',
-        actorKind: 'child',
-        actorId: 'c1',
-      }),
-    );
+    expect(completion.complete).toHaveBeenCalledWith(prisma, child, {
+      id: 'o1',
+      familyId: 'f1',
+      childId: 'c1',
+      childName: 'Lia',
+      points: 10,
+      skill: { id: 'sk1', name: 'Cuidar de mim' },
+    });
   });
 
   it('terminar tarefa com foto vai para a fila e não credita', async () => {
@@ -130,7 +129,7 @@ describe('OccurrencesService', () => {
         }),
       }),
     );
-    expect(ledger.credit).not.toHaveBeenCalled();
+    expect(completion.complete).not.toHaveBeenCalled();
     expect(notifications.notify).toHaveBeenCalledWith(
       prisma,
       expect.objectContaining({ kind: 'submitted', refId: 'o1' }),
@@ -143,7 +142,7 @@ describe('OccurrencesService', () => {
     );
     await service.act(child, 'o1', 'finish');
     expect(prisma.taskOccurrence.updateMany).not.toHaveBeenCalled();
-    expect(ledger.credit).not.toHaveBeenCalled();
+    expect(completion.complete).not.toHaveBeenCalled();
   });
 
   it('transição que não existe = 409 INVALID_TRANSITION', async () => {

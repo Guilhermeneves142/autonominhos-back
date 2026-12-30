@@ -569,6 +569,41 @@ async function main(): Promise<void> {
     });
   }
 
+  // ----- pedidos de ajuda. dois já respondidos na semana e um esperando resposta -----
+  const theoOccurrences = occurrences.filter((o) => o.childId === theo.id);
+  const answered = theoOccurrences
+    .filter((o) => o.date < today && o.t.title === 'Estudar para a prova')
+    .slice(0, 2);
+  const waitingHelp = theoOccurrences.find(
+    (o) => o.date === today && o.status === 'scheduled',
+  );
+  await prisma.helpRequest.createMany({
+    data: [
+      ...answered.map((o) => {
+        const askedAt = at(o.date, o.t.time);
+        return {
+          id: uuidv7(askedAt),
+          familyId,
+          occurrenceId: o.id,
+          childId: o.childId,
+          createdAt: askedAt,
+          acknowledgedAt: askedAt,
+          acknowledgedById: marina.id,
+        };
+      }),
+      ...(waitingHelp
+        ? [
+            {
+              familyId,
+              occurrenceId: waitingHelp.id,
+              childId: waitingHelp.childId,
+              createdAt: minutesAgo(now, 5),
+            },
+          ]
+        : []),
+    ],
+  });
+
   // ----- experiências e troca -----
   const experience = (
     title: string,
