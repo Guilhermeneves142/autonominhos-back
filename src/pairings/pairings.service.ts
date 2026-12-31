@@ -123,7 +123,7 @@ export class PairingsService {
     input: ClaimPairingInput,
     address: string,
   ): Promise<TokenPairResponse> {
-    this.limiter.assertAllowed(address);
+    this.limiter.take(address);
     const now = this.clock.now();
     const pairing = await this.prisma.devicePairing.findFirst({
       where: {
@@ -132,11 +132,18 @@ export class PairingsService {
         revokedAt: null,
         expiresAt: { gt: now },
       },
-      select: { id: true, childId: true },
+      select: {
+        id: true,
+        childId: true,
+        familyId: true,
+        child: { select: { name: true } },
+      },
     });
     // Escrita condicional: de dois aparelhos com o mesmo código, só um entra.
-    const claimed = pairing
-      ? await this.prisma.devicePairing.updateMany({
+    const claimed =
+      pairing !== null &&
+      (await this.prisma.$transaction(async (tx) => {
+        const { count } = await tx.devicePairing.updateMany({
           where: {
             id: pairing.id,
             pairedAt: null,
@@ -149,14 +156,23 @@ export class PairingsService {
             // O número volta para o sorteio (o índice de code_hash é único).
             codeHash: `used:${pairing.id}`,
           },
-        })
-      : { count: 0 };
-    if (!pairing || claimed.count === 0) {
-      this.limiter.recordFailure(address);
+        });
+        if (count === 0) return false;
+        // Sem responsável: quem digitou o código foi o aparelho.
+        await recordAudit(tx, {
+          familyId: pairing.familyId,
+          guardianId: null,
+          action: 'pairing.claimed',
+          summary: `${input.deviceName ? `"${input.deviceName}"` : 'Um aparelho'} entrou no perfil de ${pairing.child.name}`,
+        });
+        return true;
+      }));
+    if (!claimed) {
       throw AppError.notFound(
         'Esse código não funcionou. Confira os números ou peça um novo.',
       );
     }
+    this.limiter.giveBack(address);
     return this.auth.issueChildTokens(pairing.childId, pairing.id);
   }
 

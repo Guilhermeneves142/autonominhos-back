@@ -82,12 +82,15 @@ describe('PairingsService', () => {
     prisma.devicePairing.findFirst.mockResolvedValue({
       id: 'p1',
       childId: 'c1',
+      familyId: 'f1',
+      child: { name: 'Lia' },
     });
     prisma.devicePairing.updateMany.mockResolvedValue({ count: 0 });
     await expect(
       service.claim({ code: '123456' }, '1.1.1.1'),
     ).rejects.toMatchObject({ status: 404 });
     expect(auth.issueChildTokens).not.toHaveBeenCalled();
+    expect(prisma.auditEntry.create).not.toHaveBeenCalled();
   });
 
   it('bloqueia o endereço que erra demais, sem consultar o banco', async () => {

@@ -53,7 +53,7 @@ describe('Pareamento do aparelho da criança (e2e)', () => {
   });
   beforeEach(() => {
     clock.set(NOW);
-    app.get(AttemptLimiter)['failures'].clear();
+    app.get(AttemptLimiter)['attempts'].clear();
   });
   afterAll(async () => {
     await deleteFamilies(app, [a.familyId, b.familyId]);
@@ -78,6 +78,15 @@ describe('Pareamento do aparelho da criança (e2e)', () => {
       childId,
       deviceName: 'Tablet da sala',
       pairedAt: NOW,
+    });
+    const history = await http()
+      .get('/family/history')
+      .set(bearer(a.accessToken))
+      .expect(200);
+    expect(history.body.items[0]).toMatchObject({
+      guardianName: null,
+      action: 'pairing.claimed',
+      summary: '"Tablet da sala" entrou no perfil de Lia',
     });
   });
 
@@ -131,6 +140,15 @@ describe('Pareamento do aparelho da criança (e2e)', () => {
     for (let i = 0; i < 10; i++) await claim(wrong(code)).expect(404);
     const res = await claim(code).expect(429);
     expect(res.body.code).toBe('TOO_MANY_REQUESTS');
+  });
+
+  it('uma rajada simultânea não passa do limite', async () => {
+    const { code } = await generate();
+    const statuses = (
+      await Promise.all(Array.from({ length: 40 }, () => claim(wrong(code))))
+    ).map((r) => r.status);
+    expect(statuses.filter((s) => s === 404)).toHaveLength(10);
+    expect(statuses.filter((s) => s === 429)).toHaveLength(30);
   });
 
   it('valida o formato do código', async () => {
