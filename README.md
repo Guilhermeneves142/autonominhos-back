@@ -49,7 +49,12 @@ e no [`openapi.json`](openapi.json) (versionado; o front gera os tipos dele). Co
 | `POST /auth/sign-out` (aberta) | Encerra a sessão do aparelho |
 | `GET /auth/me` (também criança) | Dados de quem está logado (`role`: `guardian` ou `child`): chame depois de entrar |
 | `GET/PATCH /family` | Família com responsáveis e crianças; muda nome e fuso |
-| `GET/POST /children`, `GET/PATCH/DELETE /children/:id` | Crianças da família |
+| `GET /family/history` | Quem fez o quê na família (paginado) |
+| `GET/POST /children`, `GET/PATCH/DELETE /children/:id` (GET de uma também criança) | Crianças da família; a criança só lê a própria ficha |
+| `GET/POST /invites`, `DELETE /invites/:id` | Convites pendentes de outro responsável; criar devolve o token do link uma única vez (vale 7 dias) |
+| `POST /invites/lookup`, `POST /invites/accept` (abertas) | Prévia do convite; aceitar cria a conta na família e devolve os tokens |
+| `GET/POST /device-pairings`, `DELETE /device-pairings/:id` | Aparelhos das crianças; gera o código de 6 dígitos (10 min) e desconecta |
+| `POST /device-pairings/claim` (aberta) | O aparelho troca o código pela sessão da criança; 10 erros em 10 min = 429 |
 | `GET/POST /tasks`, `GET/PATCH/DELETE /tasks/:id` | Modelos de tarefa (apagar = arquivar) |
 | `GET/POST /choice-groups`, `PATCH/DELETE /choice-groups/:id` | Blocos "Eu escolho" (R6) |
 | `GET/PATCH /children/:childId/preferences` (GET também criança) | Preferências de acessibilidade da criança (A01–A05); só o responsável altera |

@@ -3,7 +3,7 @@ import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import type { z } from 'zod';
 import { errorResponseSchema } from '../errors/error-response.js';
 
-type ErrorStatus = 400 | 401 | 403 | 404 | 409 | 422;
+type ErrorStatus = 400 | 401 | 403 | 404 | 409 | 422 | 429;
 
 const ERROR_TEXT: Record<ErrorStatus, string> = {
   400: 'Data outside the expected format (VALIDATION, with `details`)',
@@ -12,6 +12,7 @@ const ERROR_TEXT: Record<ErrorStatus, string> = {
   404: 'Does not exist, or belongs to another family',
   409: 'Conflicts with the current state',
   422: 'A business rule prevented the action',
+  429: 'Too many attempts in a short time',
 };
 
 export interface ApiRouteOptions {
